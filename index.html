@@ -9,10 +9,32 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C8 2 5 5 5 9v4l-2 4h18l-2-4V9c0-4-3-7-7-7z' fill='%23D62828'/%3E%3Ccircle cx='12' cy='20' r='1.6' fill='%23D62828'/%3E%3C/svg%3E" type="image/svg+xml" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/vendor-leaflet.css" />
+  <link rel="preload" as="image" href="icons/ouverture.webp" />
+  <style>
+    /* Écran d'ouverture : ici et non dans style.css, pour s'afficher avant tout le reste. */
+    body { margin: 0; }
+    #ouverture { position: fixed; inset: 0; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; box-sizing: border-box; background: #1C1F23; color: #fff; text-align: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; animation: ouverture-secours 0.4s 9s forwards; }
+    #ouverture img { width: min(62vw, 38vh, 340px); height: auto; animation: ouverture-image 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    #ouverture b { font-size: 30px; letter-spacing: -0.02em; }
+    #ouverture p { margin: -12px 0 0; font-size: 15px; line-height: 1.45; color: #C3C8D0; }
+    #ouverture span { position: relative; width: 150px; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.16); }
+    #ouverture span::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: #FF6B5E; animation: ouverture-barre 1.1s ease-in-out infinite; }
+    #ouverture.fini { opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; }
+    @keyframes ouverture-image { from { opacity: 0; transform: scale(0.86); } }
+    @keyframes ouverture-barre { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+    @keyframes ouverture-secours { to { opacity: 0; visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) { #ouverture img, #ouverture span::after { animation: none; } }
+  </style>
 </head>
 <body>
+  <div id="ouverture" role="status">
+    <img src="icons/ouverture.webp" width="610" height="640" alt="" />
+    <b>Alerte Secours</b>
+    <p>Version de démonstration, non officielle.<br />Urgence réelle : appelez le 18.</p>
+    <span></span>
+  </div>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/vendor-leaflet.css" />
 
   <header class="topbar">
     <a class="brand" href="#accueil" aria-label="Retour à l'accueil">

@@ -74,7 +74,10 @@ export async function initPompierView() {
     arreterProfil?.();
     arreterProfil = null;
     els.session.textContent = user?.email || "";
-    if (!user) return fermerAcces();
+    if (!user) {
+      pret();
+      return fermerAcces();
+    }
     arreterProfil = suivreProfil(
       user.uid,
       (profil) => {
@@ -86,6 +89,7 @@ export async function initPompierView() {
         else {
           fermerAcces();
           els.list.innerHTML = ACCES_REFUSE;
+          pret();
         }
       },
       (err) => {
@@ -95,6 +99,9 @@ export async function initPompierView() {
     );
   });
 }
+
+// Prévient app.js que l'écran d'ouverture peut s'effacer.
+const pret = () => window.dispatchEvent(new Event("pompiers-prets"));
 
 const ACCES_REFUSE = `<div class="empty-row">Ce compte n'a pas accès à l'Espace pompiers. Adressez-vous à l'administrateur.</div>`;
 
@@ -196,6 +203,7 @@ function ecouter() {
       state.corbeille = organiser(recus.filter((r) => r.corbeille));
       if (!state.corbeille.length && state.filter === "corbeille") state.filter = "all";
       state.loading = false;
+      pret();
       setLiveStatus("ok");
       renderFilters();
       renderList();
@@ -204,6 +212,7 @@ function ecouter() {
     },
     (error) => {
       unsubscribe = null;
+      pret();
       setLiveStatus("error");
       if (error?.code === "permission-denied") {
         els.list.innerHTML = ACCES_REFUSE;

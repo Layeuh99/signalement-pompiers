@@ -49,6 +49,21 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch((err) => console.warn("Mode hors ligne indisponible :", err));
 }
 
+// Écran d'ouverture. Un témoin ne doit pas attendre : il s'efface dès que la
+// page est utilisable. L'Espace pompiers attend les alertes ou l'écran de
+// connexion. Dans tous les cas, le CSS l'efface au bout de 9 secondes.
+const ouverture = document.getElementById("ouverture");
+function fermerOuverture() {
+  if (!ouverture.isConnected) return;
+  ouverture.classList.add("fini");
+  setTimeout(() => ouverture.remove(), 400);
+}
+ouverture.addEventListener("click", fermerOuverture);
+window.addEventListener("pompiers-prets", fermerOuverture, { once: true });
+
 // Un témoin qui a un signalement en cours retrouve directement son suivi.
 if (!location.hash && suiviEnCours()) location.replace("#signaler");
 else afficherVue();
+
+if (location.hash === "#signaler") fermerOuverture();
+else if (location.hash !== "#pompiers") setTimeout(fermerOuverture, Math.max(0, 1200 - performance.now()));
