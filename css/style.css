@@ -236,31 +236,6 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
 .outline-btn:hover { border-color: var(--charcoal); background: #FAFAF8; }
 
 /* ---------- Connexion pompiers ---------- */
-.pompier-login {
-  max-width: 360px;
-  margin: 60px auto;
-  padding: 32px 24px;
-}
-
-.pompier-login h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 18px;
-  margin: 0 0 6px;
-}
-
-.pompier-login-sub {
-  font-size: 13px;
-  color: var(--muted);
-  margin: 0 0 24px;
-}
-
-.pompier-login .field { margin-bottom: 16px; }
-.pompier-login .send-btn { margin-top: 8px; }
-
-
-/* ---------- Vue Pompiers ---------- */
 .pompier-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1020,13 +995,12 @@ body[data-vue="signaler"] { background: #B04035; }
 }
 
 /* ---------- Comptes et équipe ---------- */
-.oubli-btn { display: block; margin: 14px auto 0; min-height: 44px; font-size: 14px; }
 .oubli-info { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--green); }
 .oubli-info:empty { display: none; }
 .equipe > p { margin: 12px 0 0; }
 .equipe > .fiche-erreur:empty { display: none; }
 .fiche .oubli-info { color: var(--green); }
-.pompier-login input, .fiche input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-size: 16px; }
+.fiche input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-size: 16px; }
 .fiche .field { margin-bottom: 16px; }
 .fiche .field label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--charcoal); margin-bottom: 6px; }
 .equipe { width: min(680px, calc(100vw - 24px)); }
@@ -1293,3 +1267,61 @@ b[data-texte] i { font-style: normal; }
 .rubrique.clos i { background: var(--green); }
 .rubrique span { margin-left: auto; font-weight: 600; color: #5B5F66; }
 .report-grave { border: 2px solid var(--red); }
+
+/* ---------- Écran de connexion ---------- */
+.connexion { --doux: cubic-bezier(0.3, 0.9, 0.3, 1); overflow: hidden; background: #fff; }
+.cx-scene { position: relative; height: 330px; overflow: hidden; background: var(--charcoal); color: #fff; }
+.cx-vagues, .cx-bas { position: absolute; left: 0; width: 100%; }
+.cx-vagues { top: 0; height: 100%; overflow: visible; transform-origin: 0 0; transition: transform 0.9s var(--doux); }
+.cx-v1 { fill: #7F0F0F; } .cx-v2 { fill: #D62828; } .cx-v3 { fill: #F2694C; } .cx-v4 { fill: var(--charcoal); }
+.cx-vagues g { animation: cx-arrivee 1.1s var(--doux) backwards; }
+.cx-v2 { animation-delay: 0.09s !important; } .cx-v3 { animation-delay: 0.18s !important; } .cx-v4 { animation-delay: 0.27s !important; }
+@keyframes cx-arrivee { from { transform: translateY(-420px); } }
+.cx-vagues path, .cx-bas path { animation: cx-derive 22s linear infinite; }
+.cx-v2 path { animation-duration: 17s; } .cx-v3 path { animation-duration: 27s; animation-direction: reverse; } .cx-v4 path { animation-duration: 20s; }
+.cx-bas path { fill: #fff; animation-duration: 24s; animation-direction: reverse; }
+@keyframes cx-derive { to { transform: translateX(-800px); } }
+.cx-bas { bottom: -1px; height: 46px; }
+[data-mode="oubli"] .cx-vagues { transform: translateX(-85%) scaleY(1.12); }
+.cx-textes { position: absolute; left: 0; right: 0; bottom: 54px; display: grid; padding: 0 26px; }
+.cx-texte { grid-area: 1 / 1; align-self: end; transition: opacity 0.35s, transform 0.6s var(--doux), visibility 0.35s; }
+.cx-texte h2 { margin: 0; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; }
+.cx-texte p { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: #D5D8DC; }
+[data-mode="connexion"] .cx-texte[data-pour="oubli"] { opacity: 0; visibility: hidden; transform: translateX(60px); }
+[data-mode="oubli"] .cx-texte[data-pour="connexion"] { opacity: 0; visibility: hidden; transform: translateX(-60px); }
+#pompier-login-form { max-width: 440px; margin: 0 auto; padding: 14px 26px 48px; animation: cx-monte 0.7s var(--doux) 0.25s backwards; }
+@keyframes cx-monte { from { opacity: 0; transform: translateY(30px); } }
+#pompier-login-form.refus { animation: cx-refus 0.4s; }
+@keyframes cx-refus { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+.cx-champ { margin-bottom: 20px; }
+.cx-champ label { display: block; font-size: 14px; font-weight: 600; }
+.cx-champ > div { position: relative; display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid #C9C8C4; }
+.cx-champ > div::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; height: 2.5px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--doux); }
+.cx-champ > div:focus-within::after { transform: scaleX(1); }
+.cx-champ svg.lucide { width: 20px; height: 20px; color: var(--red); }
+.cx-champ input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; font: inherit; font-size: 17px; color: inherit; outline: none; }
+#voir-mdp { flex: none; width: 44px; height: 44px; margin-right: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+#voir-mdp svg.lucide { color: #5B5F66; }
+.cx-motdepasse { display: grid; grid-template-columns: minmax(0, 1fr); max-height: 160px; overflow: hidden; transition: max-height 0.5s var(--doux), opacity 0.3s, visibility 0.5s; }
+.cx-motdepasse .cx-champ { margin-bottom: 0; }
+[data-mode="oubli"] .cx-motdepasse { max-height: 0; opacity: 0; visibility: hidden; }
+.cx-lien { justify-self: end; min-height: 44px; padding: 0; border: 0; background: none; color: #B31F1F; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cx-bouton { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; margin-top: 12px; border: 0; border-radius: 14px; background: linear-gradient(100deg, #D62828, #B31F1F); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 10px 22px rgba(179,31,31,0.28); transition: transform 0.15s, box-shadow 0.15s; }
+.cx-bouton:active { transform: scale(0.98); box-shadow: 0 4px 10px rgba(179,31,31,0.28); }
+.cx-bouton:disabled { background: #8A8E95; box-shadow: none; cursor: default; }
+.cx-retour { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; }
+[data-mode="connexion"] #oubli-btn, [data-mode="connexion"] .cx-retour, [data-mode="oubli"] #pompier-login-btn { display: none; }
+#pompier-login-form .oubli-info { margin-top: 18px; font-size: 15px; }
+@media (min-width: 960px) {
+  .connexion { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; min-height: 560px; margin: 28px 20px; border-radius: 28px; box-shadow: 0 18px 50px rgba(28,31,35,0.14); }
+  .connexion.hidden { display: none; }
+  .cx-scene { height: 100%; }
+  .cx-bas { display: none; }
+  .cx-textes { bottom: 44px; padding: 0 44px; }
+  .cx-texte h2 { font-size: 46px; }
+  .cx-texte p { font-size: 17px; }
+  #pompier-login-form { width: 100%; padding: 40px 26px; }
+}
+@media (max-width: 959px) { .connexion { min-height: calc(100vh - 116px); } }
+@media (max-height: 620px) and (max-width: 959px) { .cx-scene { height: 210px; } .cx-texte p { display: none; } .cx-textes { bottom: 48px; } }
+@media (prefers-reduced-motion: reduce) { .connexion *, #pompier-login-form { animation: none !important; transition: none !important; } }

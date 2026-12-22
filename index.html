@@ -167,22 +167,31 @@
 
     <!-- ===================== VUE POMPIERS ===================== -->
     <section id="view-pompier" class="view hidden">
-      <div id="pompier-login" class="pompier-login">
+      <div id="pompier-login" class="connexion" data-mode="connexion">
+        <div class="cx-scene">
+          <svg class="cx-vagues" viewBox="0 0 800 460" preserveAspectRatio="none" aria-hidden="true"><g class="cx-v1"><path d="M0 65C17 68 67 81 100 81C133 81 167 71 200 66C233 61 267 54 300 50C333 46 367 46 400 42C433 38 467 31 500 26C533 20 567 11 600 11C633 11 667 18 700 27C733 36 767 56 800 65C833 74 867 81 900 81C933 81 967 71 1000 66C1033 61 1067 54 1100 50C1133 46 1167 46 1200 42C1233 38 1267 31 1300 26C1333 20 1367 11 1400 11C1433 11 1467 18 1500 27C1533 36 1567 56 1600 65C1633 74 1667 81 1700 81C1733 81 1767 71 1800 66C1833 61 1867 54 1900 50C1933 46 1967 46 2000 42C2033 38 2067 31 2100 26C2133 20 2167 11 2200 11C2233 11 2267 18 2300 27C2333 36 2383 59 2400 65V460H0Z"/></g><g class="cx-v2"><path d="M0 134C17 130 67 118 100 112C133 106 167 103 200 99C233 95 267 93 300 88C333 82 367 70 400 66C433 61 467 56 500 61C533 65 567 82 600 94C633 106 667 125 700 132C733 139 767 137 800 134C833 130 867 118 900 112C933 106 967 103 1000 99C1033 95 1067 93 1100 88C1133 82 1167 70 1200 66C1233 61 1267 56 1300 61C1333 65 1367 82 1400 94C1433 106 1467 125 1500 132C1533 139 1567 137 1600 134C1633 130 1667 118 1700 112C1733 106 1767 103 1800 99C1833 95 1867 93 1900 88C1933 82 1967 70 2000 66C2033 61 2067 56 2100 61C2133 65 2167 82 2200 94C2233 106 2267 125 2300 132C2333 139 2383 133 2400 134V460H0Z"/></g><g class="cx-v3"><path d="M0 158C17 157 67 152 100 149C133 145 167 141 200 135C233 130 267 118 300 115C333 113 367 113 400 120C433 127 467 147 500 158C533 169 567 183 600 186C633 190 667 183 700 178C733 174 767 163 800 158C833 153 867 152 900 149C933 145 967 141 1000 135C1033 130 1067 118 1100 115C1133 113 1167 113 1200 120C1233 127 1267 147 1300 158C1333 169 1367 183 1400 186C1433 190 1467 183 1500 178C1533 174 1567 163 1600 158C1633 153 1667 152 1700 149C1733 145 1767 141 1800 135C1833 130 1867 118 1900 115C1933 113 1967 113 2000 120C2033 127 2067 147 2100 158C2133 169 2167 183 2200 186C2233 190 2267 183 2300 178C2333 174 2383 162 2400 158V460H0Z"/></g><g class="cx-v4"><path d="M0 192C17 189 67 183 100 178C133 173 167 163 200 162C233 161 267 164 300 171C333 179 367 197 400 206C433 215 467 225 500 227C533 228 567 221 600 216C633 212 667 204 700 200C733 195 767 195 800 192C833 188 867 183 900 178C933 173 967 163 1000 162C1033 161 1067 164 1100 171C1133 179 1167 197 1200 206C1233 215 1267 225 1300 227C1333 228 1367 221 1400 216C1433 212 1467 204 1500 200C1533 195 1567 195 1600 192C1633 188 1667 183 1700 178C1733 173 1767 163 1800 162C1833 161 1867 164 1900 171C1933 179 1967 197 2000 206C2033 215 2067 225 2100 227C2133 228 2167 221 2200 216C2233 212 2267 204 2300 200C2333 195 2383 193 2400 192V460H0Z"/></g></svg>
+          <div class="cx-textes">
+            <div class="cx-texte" data-pour="connexion"><h2>Espace pompiers</h2><p>Accès réservé aux sapeurs-pompiers authentifiés.</p></div>
+            <div class="cx-texte" data-pour="oubli"><h2>Nouveau mot de passe</h2><p>Un lien arrive par mail. Il est valable une heure.</p></div>
+          </div>
+          <svg class="cx-bas" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><g><path d="M0 67C17 66 67 62 100 59C133 56 167 50 200 47C233 45 267 45 300 42C333 39 367 35 400 32C433 28 467 21 500 21C533 20 567 24 600 29C633 35 667 48 700 54C733 61 767 67 800 67C833 68 867 62 900 59C933 56 967 50 1000 47C1033 45 1067 45 1100 42C1133 39 1167 35 1200 32C1233 28 1267 21 1300 21C1333 20 1367 24 1400 29C1433 35 1467 48 1500 54C1533 61 1567 67 1600 67C1633 68 1667 62 1700 59C1733 56 1767 50 1800 47C1833 45 1867 45 1900 42C1933 39 1967 35 2000 32C2033 28 2067 21 2100 21C2133 20 2167 24 2200 29C2233 35 2267 48 2300 54C2333 61 2383 65 2400 67V92H0Z"/></g></svg>
+        </div>
         <form id="pompier-login-form">
-          <h2><i data-lucide="lock"></i> Espace pompiers</h2>
-          <p class="pompier-login-sub">Accès réservé aux sapeurs-pompiers authentifiés.</p>
-          <div class="field">
+          <div class="cx-champ">
             <label for="pompier-email">Adresse mail</label>
-            <input type="email" id="pompier-email" autocomplete="username" required />
+            <div><i data-lucide="mail"></i><input type="email" id="pompier-email" autocomplete="username" required /></div>
           </div>
-          <div class="field">
-            <label for="pompier-password">Mot de passe</label>
-            <input type="password" id="pompier-password" autocomplete="current-password" required />
+          <div class="cx-motdepasse">
+            <div class="cx-champ">
+              <label for="pompier-password">Mot de passe</label>
+              <div><i data-lucide="lock"></i><input type="password" id="pompier-password" autocomplete="current-password" required />
+                <button type="button" id="voir-mdp" aria-label="Afficher le mot de passe" aria-pressed="false"><i data-lucide="eye"></i></button></div>
+            </div>
+            <button type="button" class="cx-lien" id="oubli-ouvrir">Mot de passe oublié ?</button>
           </div>
-          <button type="submit" class="send-btn" id="pompier-login-btn">
-            <i data-lucide="log-in"></i> Se connecter
-          </button>
-          <button type="button" class="link-btn oubli-btn" id="oubli-btn">Mot de passe oublié ?</button>
+          <button type="submit" class="cx-bouton" id="pompier-login-btn"><i data-lucide="log-in"></i> Se connecter</button>
+          <button type="button" class="cx-bouton" id="oubli-btn"><i data-lucide="send"></i> Envoyer le lien</button>
+          <button type="button" class="cx-lien cx-retour" id="oubli-retour"><i data-lucide="arrow-left"></i> Retour à la connexion</button>
           <p class="oubli-info" id="oubli-info" role="status"></p>
         </form>
       </div>

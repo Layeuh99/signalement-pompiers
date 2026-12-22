@@ -56,6 +56,16 @@ export async function initPompierView() {
   els.equipeBtn = document.getElementById("equipe-btn");
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
   els.loginForm.addEventListener("submit", handleLogin);
+  document.getElementById("oubli-ouvrir").addEventListener("click", () => modeConnexion("oubli"));
+  document.getElementById("oubli-retour").addEventListener("click", () => modeConnexion("connexion"));
+  document.getElementById("voir-mdp").addEventListener("click", (e) => {
+    const bouton = e.currentTarget;
+    const visible = els.password.type === "password";
+    els.password.type = visible ? "text" : "password";
+    bouton.setAttribute("aria-pressed", visible);
+    bouton.setAttribute("aria-label", visible ? "Masquer le mot de passe" : "Afficher le mot de passe");
+    bouton.innerHTML = `<i data-lucide="${visible ? "eye-off" : "eye"}"></i>`;
+  });
   els.logoutBtn.addEventListener("click", () => logout());
 
   els.session = document.getElementById("session-nom");
@@ -122,6 +132,7 @@ async function fermerSession() {
   if (audio) await toggleAlerts();
   const email = els.session.textContent && auth.currentUser?.email;
   await logout();
+  modeConnexion("connexion");
   if (email) els.email.value = email;
   document.getElementById("oubli-info").textContent = "Session fermée après 15 minutes sans activité. Reconnectez-vous.";
 }
@@ -147,6 +158,15 @@ function fermerAcces() {
   if (map) renderMarkers(map, []);
 }
 
+// Passe de la connexion à la demande de lien. Les vagues et le texte glissent
+// (voir style.css) ; l'adresse déjà saisie est gardée.
+function modeConnexion(mode) {
+  els.loginPanel.dataset.mode = mode;
+  els.password.required = mode === "connexion";
+  document.getElementById("oubli-info").textContent = "";
+  if (mode === "oubli" && !els.email.value) els.email.focus({ preventScroll: true });
+}
+
 async function motDePasseOublie(e) {
   const email = els.email.value.trim();
   if (!els.email.checkValidity()) {
@@ -154,7 +174,8 @@ async function motDePasseOublie(e) {
     showToast("Saisissez d'abord votre adresse mail.");
     return;
   }
-  e.target.disabled = true;
+  const bouton = e.currentTarget;
+  bouton.disabled = true;
   try {
     await envoyerLienMotDePasse(email);
     // Même réponse si l'adresse est inconnue, pour ne pas révéler les comptes.
@@ -164,12 +185,14 @@ async function motDePasseOublie(e) {
     console.error(err);
     showToast(messageErreur(err), "error");
   } finally {
-    e.target.disabled = false;
+    bouton.disabled = false;
   }
 }
 
 async function handleLogin(e) {
   e.preventDefault();
+  // Touche Entrée pendant la demande de lien.
+  if (els.loginPanel.dataset.mode === "oubli") return document.getElementById("oubli-btn").click();
   els.loginBtn.disabled = true;
   els.loginBtn.innerHTML = '<i data-lucide="loader-circle" class="spin"></i> Connexion…';
 
@@ -183,6 +206,9 @@ async function handleLogin(e) {
     console.error(err);
     const inconnu = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(err?.code);
     showToast(inconnu ? "Email ou mot de passe incorrect." : messageErreur(err), "error");
+    els.loginForm.classList.remove("refus");
+    void els.loginForm.offsetWidth;
+    els.loginForm.classList.add("refus");
   } finally {
     els.loginBtn.disabled = false;
     els.loginBtn.innerHTML = '<i data-lucide="log-in"></i> Se connecter';
