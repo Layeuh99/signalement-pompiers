@@ -1074,7 +1074,7 @@ body[data-vue="signaler"] { background: #B04035; }
 .tb-fond.ouverture { animation: tb-ouverture 0.95s cubic-bezier(0.65, 0, 0.2, 1) both; }
 @keyframes tb-ouverture { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(2200px at var(--x) var(--y)); } }
 
-.tb-rail { --pas: 64px; position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; border-radius: 40px; background: #1C1F23; z-index: 20; }
+.tb-rail { --pas: 64px; position: sticky; top: 132px; align-self: start; display: flex; flex-direction: column; gap: 12px; padding: 12px 10px; border-radius: 40px; background: #1C1F23; z-index: 20; }
 .tb-rail button { position: relative; z-index: 1; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #AEB4BD; font: inherit; cursor: pointer; transition: color 0.25s; }
 .tb-rail button:hover { color: #fff; }
 .tb-rail button[aria-current] { color: #1C1F23; }
