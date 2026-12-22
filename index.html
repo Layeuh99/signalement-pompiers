@@ -166,6 +166,10 @@
       </div>
 
       <div id="pompier-dashboard" class="hidden">
+        <div class="session">
+          <span>Connecté : <b id="session-nom"></b></span>
+          <button id="pompier-logout-btn" type="button" class="link-btn">Se déconnecter ou changer de compte</button>
+        </div>
         <div class="pompier-toolbar">
           <div class="filters" id="filters"></div>
           <div class="toolbar-actions">
@@ -180,9 +184,6 @@
             <button id="sound-btn" type="button" class="link-btn" aria-pressed="false">Activer les alertes</button>
             <button id="equipe-btn" type="button" class="link-btn hidden">Gérer les comptes</button>
             <button id="compte-btn" type="button" class="link-btn">Mon compte</button>
-            <button id="pompier-logout-btn" class="link-btn" title="Se déconnecter">
-              <i data-lucide="log-out"></i>
-            </button>
           </div>
         </div>
         <div class="pompier-panels">

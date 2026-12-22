@@ -26,7 +26,7 @@ let knownIds = null; // signalements déjà vus ; null avant le premier chargeme
 let audio = null;
 const PAGE_TITLE = document.title;
 
-export function initPompierView() {
+export async function initPompierView() {
   els.loginPanel = document.getElementById("pompier-login");
   els.loginForm = document.getElementById("pompier-login-form");
   els.email = document.getElementById("pompier-email");
@@ -52,6 +52,14 @@ export function initPompierView() {
   els.loginForm.addEventListener("submit", handleLogin);
   els.logoutBtn.addEventListener("click", () => logout());
 
+  els.session = document.getElementById("session-nom");
+  const retourDuMail = new URLSearchParams(location.search).has("connexion");
+  if (retourDuMail) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    await logout();
+    document.getElementById("oubli-info").textContent = "Connectez-vous avec votre adresse mail et le mot de passe que vous venez de choisir.";
+  }
+
   // onAuthChange appelle immédiatement le callback avec l'état courant, puis
   // à chaque connexion/déconnexion : c'est ce qui bascule entre l'écran de
   // connexion et le tableau de bord.
@@ -61,10 +69,12 @@ export function initPompierView() {
 
     arreterProfil?.();
     arreterProfil = null;
+    els.session.textContent = user?.email || "";
     if (!user) return fermerAcces();
     arreterProfil = suivreProfil(
       user.uid,
       (profil) => {
+        els.session.textContent = `${profil?.nom || user.email} (${estAdmin(profil) ? "Super admin" : "Pompier"})`;
         els.equipeBtn.classList.toggle("hidden", !estAdmin(profil));
         if (!estAdmin(profil)) fermerEquipe();
         if (estActif(profil)) initDashboard();

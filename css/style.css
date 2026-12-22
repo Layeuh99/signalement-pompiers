@@ -259,14 +259,6 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
 .pompier-login .field { margin-bottom: 16px; }
 .pompier-login .send-btn { margin-top: 8px; }
 
-#pompier-logout-btn {
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  font-size: 16px;
-}
 
 /* ---------- Vue Pompiers ---------- */
 .pompier-toolbar {
@@ -1076,3 +1068,6 @@ body[data-vue="signaler"] { background: #B04035; }
   .equipe[open] { display: block; overflow-y: auto; }
   .equipe .equipe-liste { overflow: visible; }
 }
+.session { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 10px 20px; background: #fff; border-bottom: 1px solid var(--border); font-size: 14px; }
+.session span { overflow-wrap: anywhere; }
+.session .link-btn { min-height: 36px; padding: 0; font-size: 13px; }

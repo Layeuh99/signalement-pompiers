@@ -33,10 +33,12 @@ export function onAuthChange(callback) {
 }
 
 // Envoie le lien qui permet de choisir un mot de passe. Il sert à l'invitation
-// comme au mot de passe oublié, et n'est valable qu'une heure.
+// comme au mot de passe oublié, et n'est valable qu'une heure. Au retour sur le
+// site, "?connexion" ferme la session déjà ouverte dans ce navigateur : sinon la
+// personne se retrouverait dans le compte d'un autre.
 export async function envoyerLienMotDePasse(email) {
   try {
-    await sendPasswordResetEmail(auth, email, { url: `${location.origin}${location.pathname}#pompiers` });
+    await sendPasswordResetEmail(auth, email, { url: `${location.origin}${location.pathname}?connexion#pompiers` });
   } catch (err) {
     // Domaine absent de la liste Firebase : le lien marche, sans retour au site.
     if (err?.code !== "auth/unauthorized-continue-uri") throw err;

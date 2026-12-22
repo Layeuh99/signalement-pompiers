@@ -158,6 +158,10 @@ aléatoire que personne ne voit, l'inscrit dans la collection `pompiers`, et
 Firebase envoie un mail avec un lien pour choisir son mot de passe. Le lien est
 valable une heure ; ensuite, « Renvoyer le mail » ou « Mot de passe oublié ? ».
 
+- Un pompier a tous les droits sur les signalements (statuts, fiche, regroupement,
+  suppression, statistiques, export), sauf la gestion des comptes.
+- Un navigateur ne garde qu'une session à la fois. Le lien du mail ferme la session
+  ouverte et demande de se connecter.
 - **Désactiver** bloque le compte aussitôt. On peut le réactiver.
 - **Supprimer** bloque le compte et le retire de la liste (`supprime: true`). Un
   site sans serveur ne peut pas effacer le compte Firebase d'une autre personne :
