@@ -199,6 +199,9 @@ réellement le poste de commandement.
   (`corbeille`, `corbeillePar`, `corbeilleLe`). Tout pompier peut le restaurer.
   Seul l'administrateur efface pour de bon, depuis la corbeille.
 - **Photos** : rangées dans la collection `photos`, lues seulement à la demande.
+- **Tableau de bord** : quatre sections (Ensemble, Carte, Casernes, Rapport) dans
+  `js/stats.js`. Toutes les animations s'arrêtent si l'appareil demande moins de
+  mouvement.
 - **Période chargée** : 30 jours au départ, puis 90 jours ou tout, à la demande.
 
 Après toute modification de la liste des fichiers, mettre à jour `sw.js`.

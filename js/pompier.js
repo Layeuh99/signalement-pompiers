@@ -6,7 +6,7 @@ import { showToast } from "./utils.js";
 import { bindReportActions, effacer } from "./actions.js";
 import { oublierPhotos } from "./photos.js";
 import { organiser } from "./groupes.js";
-import { renderStats } from "./stats.js";
+import { renderStats, ouvrirStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
 import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
 import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, messageErreur } from "./equipe.js";
@@ -182,7 +182,7 @@ function elargir(jours) {
 }
 
 function afficherStats() {
-  renderStats(els.stats, state.evenements, state.reports, elargir);
+  renderStats(els.stats, state.evenements, state.reports, { elargir, ouvrir: ouvrirSurCarte });
 }
 
 function ecouter() {
@@ -278,8 +278,10 @@ function setLiveStatus(status) {
 function bindViewToggle() {
   els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      const avant = state.view;
       state.view = btn.dataset.view;
       updateViewToggleUI();
+      if (state.view === "stats" && avant !== "stats") ouvrirStats(els.stats, btn);
       requestAnimationFrame(() => map.invalidateSize());
     });
   });
@@ -291,12 +293,28 @@ function switchToMapView() {
   updateViewToggleUI();
 }
 
+function ouvrirSurCarte(id) {
+  if (state.filter !== "all") {
+    state.filter = "all";
+    renderFilters();
+    renderList();
+    renderMarkers(map, getFilteredReports(), state.admin);
+  }
+  switchToMapView();
+  requestAnimationFrame(() => {
+    map.invalidateSize();
+    openReportPopup(map, id);
+  });
+}
+
 function updateViewToggleUI() {
   els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === state.view);
   });
   els.panels.classList.toggle("hidden", state.view === "stats");
   els.stats.classList.toggle("hidden", state.view !== "stats");
+  // Les filtres de la liste n'agissent pas sur le tableau de bord.
+  els.filters.classList.toggle("hidden", state.view === "stats");
   if (state.view === "stats") afficherStats();
   els.list.classList.toggle("hidden", state.view !== "list");
   els.mapContainer.classList.toggle("hidden", state.view !== "map");

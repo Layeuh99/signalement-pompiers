@@ -1,7 +1,7 @@
 // Statistiques du poste de commandement et export pour un SIG.
 import { TYPES, STATUTS, dangerDe } from "./constants.js";
-import { caserneDe } from "./casernes.js";
-import { escapeHtml } from "./utils.js";
+import { CASERNES, caserneDe } from "./casernes.js";
+import { escapeHtml, timeAgo } from "./utils.js";
 import { heure } from "./groupes.js";
 
 const PERIODES = [[7, "7 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Tout"]];
@@ -24,7 +24,7 @@ export function mediane(valeurs) {
 }
 
 function duree(min) {
-  if (min === null) return "Pas encore mesuré";
+  if (min === null) return "–";
   if (min < 1) return "< 1 min";
   return min < 90 ? `${Math.round(min)} min` : `${(min / 60).toFixed(1).replace(".", ",")} h`;
 }
@@ -39,26 +39,29 @@ const compter = (liste, cle) =>
 // ---------- Mouvement ----------
 
 const calme = window.matchMedia("(prefers-reduced-motion: reduce)");
-const adoucir = (x) => 1 - (1 - x) ** 3;
+// Affiche un texte dont chaque chiffre tourne jusqu'à sa valeur. Si le nombre
+// de chiffres ne change pas, seuls ceux qui changent bougent.
+const ROULEAU = Array.from({ length: 10 }, (_, n) => `<span>${n}</span>`).join("");
 
-// Fait défiler un nombre depuis sa valeur précédente. Les barres, elles, sont
-// animées par le CSS. Une valeur inchangée ne bouge pas : pendant la réception
-// en direct, seul ce qui change attire l'œil.
-function defiler(el, cible, texte = (n) => String(Math.round(n))) {
-  const depart = el.valeur ?? 0;
-  cancelAnimationFrame(el.anim);
-  el.valeur = cible;
-  if (cible === null || cible === depart || calme.matches || document.hidden) {
-    el.textContent = texte(cible);
-    return;
+function rouler(el, texte, depuisZero = false) {
+  texte = String(texte);
+  if (el.dataset.texte === texte && !depuisZero) return;
+  const forme = texte.replace(/\d/g, "0");
+  if (forme !== el.dataset.forme) {
+    el.innerHTML = [...texte].map((c) => (/\d/.test(c) ? `<i class="tb-chiffre"><span>${ROULEAU}</span></i>` : `<i>${c === " " ? "&nbsp;" : escapeHtml(c)}</i>`)).join("");
+    el.setAttribute("role", "img");
+    el.dataset.forme = forme;
+    depuisZero = true;
   }
-  const t0 = performance.now();
-  const pas = (t) => {
-    const p = Math.min(1, Math.max(0, (t - t0) / 900));
-    el.textContent = texte((depart ?? 0) + (cible - (depart ?? 0)) * adoucir(p));
-    if (p < 1) el.anim = requestAnimationFrame(pas);
-  };
-  el.anim = requestAnimationFrame(pas);
+  el.dataset.texte = texte;
+  el.setAttribute("aria-label", texte);
+  const colonnes = [...el.querySelectorAll(".tb-chiffre > span")];
+  if (depuisZero) {
+    colonnes.forEach((c) => c.style.cssText = "transition: none");
+    void el.offsetHeight;
+  }
+  const chiffres = texte.match(/\d/g) || [];
+  colonnes.forEach((c, i) => (c.style.cssText = `transform: translateY(${-chiffres[i]}em); transition-delay: ${i * 60}ms`));
 }
 
 // ---------- Tableau de bord ----------
@@ -70,54 +73,79 @@ const DANGERS_BARRE = [
   { id: "nsp", label: "Je ne sais pas", color: "#7C8691" },
 ];
 
-const carte = (id, titre, contenu = "", classe = "") =>
-  `<section class="tb-carte ${classe}"><h3 id="${id}-titre">${titre}</h3>${contenu}<div id="${id}"></div></section>`;
+const SECTIONS = [
+  { id: "ensemble", nom: "Ensemble", icone: "layout-dashboard", titre: "Situation", accent: "des secours" },
+  { id: "film", nom: "Carte", icone: "map", titre: "Les événements", accent: "dans l'ordre" },
+  { id: "casernes", nom: "Casernes", icone: "siren", titre: "Activité", accent: "par caserne" },
+  { id: "rapport", nom: "Rapport", icone: "file-down", titre: "Chiffres", accent: "et export" },
+];
+let section = "ensemble";
 
-const SQUELETTE = `
-  <div class="stat-periodes" id="tb-periodes">${PERIODES.map(([j, nom]) => `<button type="button" class="filter-btn" data-jours="${j}">${nom}</button>`).join("")}</div>
-  <div class="tb-cles">
-    <div class="tb-principal"><b id="k-ev">0</b><span id="l-ev">événements</span><small id="k-recus"></small></div>
-    <div><b id="k-ouverts">0</b><span>à traiter ou en cours</span></div>
-    <div><b id="k-faux">0</b><span id="l-faux">fausses alertes</span></div>
-    <div><b id="k-prise">0</b><span>avant prise en charge</span><small>délai médian</small></div>
-    <div><b id="k-arrivee">0</b><span>avant arrivée sur place</span><small>délai médian</small></div>
-  </div>
-  <div class="tb-grille">
-    <section class="tb-carte tb-large" id="tb-film">
-      <h3>Les événements dans l'ordre</h3>
-      <div class="tb-legende"><span><i style="background:#D62828"></i>Personnes en danger</span><span><i style="background:#1E6091"></i>Autres événements</span></div>
-      <div id="tb-carte-film"></div>
-      <div class="tb-lecture">
-        <button type="button" id="tb-jouer"><i data-lucide="play"></i><span>Rejouer</span></button>
-        <input type="range" id="tb-curseur" min="0" value="0" aria-label="Avancement" />
-        <output id="tb-date"></output>
+const carte = (id, titre, classe = "", contenu = "") =>
+  `<section class="tb-carte ${classe}"><h3>${titre}</h3>${contenu}<div id="${id}"></div></section>`;
+const cle = (id, icone, nom, mini = "") =>
+  `<section class="tb-carte tb-cle"><h3><i data-lucide="${icone}"></i>${nom}</h3><div class="tb-valeur"><b id="${id}"></b>${mini}</div><small id="${id}-note"></small></section>`;
+
+const SQUELETTE = `<div class="tb-scene"><div class="tb-fond">
+  <nav class="tb-rail" aria-label="Sections du tableau de bord"><span class="tb-curseur-rail"></span>${SECTIONS.map(
+    (x) => `<button type="button" data-section="${x.id}" aria-label="${x.nom}"><i data-lucide="${x.icone}"></i><span>${x.nom}</span></button>`
+  ).join("")}</nav>
+  <div class="tb-corps">
+    <header class="tb-entete">
+      <div><p class="tb-puce" id="tb-puce"></p><h2 id="tb-titre"></h2></div>
+      <div class="tb-periodes" id="tb-periodes" role="group" aria-label="Période">${PERIODES.map(([j, nom]) => `<button type="button" data-jours="${j}">${nom}</button>`).join("")}</div>
+    </header>
+    <div class="tb-section tb-ensemble" data-page="ensemble">
+      <div class="tb-cles">
+        ${cle("k-ev", "bell-ring", "Événements", '<div class="tb-mini" id="m-ev" aria-hidden="true"></div>')}
+        ${cle("k-ouverts", "flame", "À traiter ou en cours", '<div class="tb-mini" id="m-ouverts" aria-hidden="true"></div>')}
+        ${cle("k-prise", "timer", "Prise en charge")}
+        ${cle("k-arrivee", "truck", "Arrivée sur place")}
       </div>
-    </section>
-    ${carte("g-temps", "Événements dans le temps", "", "tb-large")}
-    ${carte("g-etapes", "Interventions ouvertes, par étape")}
-    ${carte("g-danger", "Personnes blessées ou en danger")}
-    ${carte("g-type", "Par type")}
-    ${carte("g-caserne", "Par caserne, affectée ou la plus proche")}
-    ${carte("g-heure", "Par heure de la journée", "", "tb-large")}
+      <aside class="tb-veille" id="tb-veille" aria-label="Alertes ouvertes"></aside>
+      ${carte("g-temps", "Événements dans le temps", "tb-temps")}
+      ${carte("g-danger", "Personnes blessées ou en danger", "tb-c-danger")}
+      ${carte("g-type", "Par type", "tb-c-type")}
+      ${carte("g-heure", "Par heure de la journée", "tb-c-heure")}
+    </div>
+    <div class="tb-section" data-page="film">
+      <section class="tb-carte" id="tb-film">
+        <div class="tb-legende"><span><i style="background:#D62828"></i>Personnes en danger</span><span><i style="background:#1E6091"></i>Autres événements</span></div>
+        <div id="tb-carte-film"></div>
+        <div class="tb-lecture">
+          <button type="button" id="tb-jouer"><i data-lucide="play"></i><span>Rejouer</span></button>
+          <input type="range" id="tb-curseur" min="0" value="0" aria-label="Avancement" />
+          <output id="tb-date"></output>
+        </div>
+      </section>
+    </div>
+    <div class="tb-section" data-page="casernes">
+      <p class="tb-aide" id="c-resume"></p>
+      <div class="tb-casernes" id="g-casernes"></div>
+    </div>
+    <div class="tb-section" data-page="rapport">
+      <section class="tb-carte stat-export">
+        <h3>Exporter la période</h3>
+        <p>Fausses alertes comprises, sans nom, téléphone, repère, texte ni photo. Le GeoJSON s'ouvre directement dans QGIS (WGS 84).</p>
+        <button type="button" class="outline-btn" data-export="geojson">Exporter en GeoJSON</button>
+        <button type="button" class="outline-btn" data-export="csv">Exporter en CSV</button>
+      </section>
+      <section class="tb-carte"><div id="tb-tables"></div></section>
+    </div>
   </div>
-  <details class="tb-chiffres"><summary>Voir les chiffres en tableau</summary><div id="tb-tables"></div></details>
-  <div class="stat-export">
-    <p>Export des événements de la période, fausses alertes comprises, sans nom, téléphone, repère, texte ni photo. Le GeoJSON s'ouvre directement dans QGIS (WGS 84).</p>
-    <button type="button" class="outline-btn" data-export="geojson">Exporter en GeoJSON</button>
-    <button type="button" class="outline-btn" data-export="csv">Exporter en CSV</button>
-  </div>
-  <div class="tb-bulle" id="tb-bulle" role="status"></div>`;
+  <div class="tb-bulle" id="tb-bulle" role="status"></div>
+</div></div>`;
 
 let donnees = { evenements: [], tous: [] };
-let elargir = null; // demande une période plus longue que celle chargée
+let actions = {}; // elargir(jours) charge une période plus longue, ouvrir(id) montre une alerte
 let film = null;
 const $ = (id) => document.getElementById(id);
 
 // evenements : signalements principaux ; tous : signalements reçus. La page
 // n'est construite qu'une fois, puis mise à jour : les animations partent des
 // valeurs déjà affichées.
-export function renderStats(el, evenements, tous, surElargir) {
-  elargir = surElargir;
+export function renderStats(el, evenements, tous, surActions = {}) {
+  actions = surActions;
   donnees = { evenements, tous };
   if (!$("tb-periodes")) {
     el.innerHTML = SQUELETTE;
@@ -127,22 +155,82 @@ export function renderStats(el, evenements, tous, surElargir) {
       const b = e.target.closest("[data-jours]");
       if (!b) return;
       jours = Number(b.dataset.jours);
-      elargir?.(jours);
+      actions.elargir?.(jours);
       actualiser(el);
     });
     el.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", () => exporter(selection().periode, b.dataset.export)));
     brancherBulle(el);
+    el.querySelector(".tb-rail").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-section]");
+      if (b && b.dataset.section !== section) montrerSection(el, b.dataset.section);
+    });
+    $("tb-veille").addEventListener("click", (e) => {
+      const choix = e.target.closest("[data-veille]");
+      if (choix) {
+        veille = choix.dataset.veille;
+        afficherVeille();
+      }
+      const b = e.target.closest("[data-ouvrir]");
+      if (b) actions.ouvrir?.(b.dataset.ouvrir);
+    });
+    section = "ensemble";
+    montrerSection(el, section);
     // Laisse le navigateur peindre l'état vide, sinon les barres ne poussent pas.
     void el.offsetHeight;
   }
   actualiser(el);
-  elargir?.(jours);
+  actions.elargir?.(jours);
 }
 
 function selection() {
   const debut = jours ? Date.now() - jours * 864e5 : 0;
   const periode = donnees.evenements.filter((r) => heure(r) >= debut);
   return { periode, ev: periode.filter((r) => r.status !== "faux"), recus: donnees.tous.filter((r) => heure(r) >= debut) };
+}
+
+// Appelée quand la page devient visible : le disque clair s'ouvre depuis le
+// bouton sur lequel on vient d'appuyer.
+export function ouvrirStats(el, bouton) {
+  const fond = el.querySelector(".tb-fond");
+  if (!fond) return;
+  const f = fond.getBoundingClientRect();
+  const b = bouton?.getBoundingClientRect() || f;
+  fond.style.setProperty("--x", `${b.left + b.width / 2 - f.left}px`);
+  fond.style.setProperty("--y", `${b.top + b.height / 2 - f.top}px`);
+  fond.classList.remove("ouverture");
+  fond.parentElement.classList.add("sombre");
+  void fond.offsetWidth;
+  fond.classList.add("ouverture");
+  setTimeout(() => {
+    fond.classList.remove("ouverture");
+    fond.parentElement.classList.remove("sombre");
+  }, 1100);
+  montrerSection(el, section);
+}
+
+function montrerSection(el, id) {
+  section = id;
+  const rang = SECTIONS.findIndex((x) => x.id === id);
+  const { titre, accent } = SECTIONS[rang];
+  el.querySelector(".tb-rail").style.setProperty("--rang", rang);
+  el.querySelectorAll("[data-section]").forEach((b) => b.toggleAttribute("aria-current", b.dataset.section === id));
+  el.querySelectorAll("[data-page]").forEach((p) => {
+    const visible = p.dataset.page === id;
+    p.classList.toggle("hidden", !visible);
+    if (!visible) return;
+    // Chaque bloc entre avec un léger retard sur le précédent.
+    [...p.querySelectorAll(".tb-carte, .tb-veille, .tb-caserne")].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 10)));
+    p.classList.remove("entree");
+    void p.offsetWidth;
+    p.classList.add("entree");
+    p.querySelectorAll("[data-texte]").forEach((n) => rouler(n, n.dataset.texte, true));
+  });
+  let i = 0;
+  const lettres = (t) => t.split(" ").map((mot) => `<span>${[...mot].map((c) => `<i style="--i:${i++}">${escapeHtml(c)}</i>`).join("")}</span>`).join(" ");
+  const h = $("tb-titre");
+  h.setAttribute("aria-label", `${titre} ${accent}`);
+  h.innerHTML = `<span aria-hidden="true">${lettres(titre)} <em>${lettres(accent)}</em></span>`;
+  if (id === "film") film.cadrer();
 }
 
 function actualiser(el) {
@@ -153,18 +241,18 @@ function actualiser(el) {
     b.setAttribute("aria-pressed", actif);
   });
 
+  const s = (n) => (n > 1 ? "s" : "");
   const ouverts = ev.filter((r) => ETAPES.includes(r.status));
-  defiler($("k-ev"), ev.length);
-  $("k-recus").textContent = `${recus.length} signalement${recus.length > 1 ? "s" : ""} reçu${recus.length > 1 ? "s" : ""}`;
-  defiler($("k-ouverts"), ouverts.length);
-  $("k-ouverts").parentElement.classList.toggle("vif", ouverts.some((r) => r.status === "nouveau"));
   const faux = periode.length - ev.length;
-  defiler($("k-faux"), faux);
-  $("l-ev").textContent = ev.length > 1 ? "événements" : "événement";
-  $("l-faux").textContent = faux > 1 ? "fausses alertes" : "fausse alerte";
-  [["k-prise", mediane(ev.map((r) => delaiPrise(r)))], ["k-arrivee", mediane(ev.map((r) => minutes(r.surplaceLe, heure(r))))]].forEach(([id, v]) => {
-    $(id).classList.toggle("texte", v === null);
-    defiler($(id), v, duree);
+  rouler($("k-ev"), ev.length);
+  $("k-ev-note").textContent = `${recus.length} signalement${s(recus.length)} reçu${s(recus.length)}, ${faux} fausse${s(faux)} alerte${s(faux)}`;
+  rouler($("k-ouverts"), ouverts.length);
+  const nouveaux = ouverts.filter((r) => r.status === "nouveau").length;
+  $("k-ouverts-note").textContent = nouveaux ? `dont ${nouveaux} pas encore pris en charge` : "Aucun en attente";
+  [["k-prise", ev.map((r) => delaiPrise(r))], ["k-arrivee", ev.map((r) => minutes(r.surplaceLe, heure(r)))]].forEach(([id, v]) => {
+    const n = v.filter((x) => Number.isFinite(x) && x >= 0).length;
+    rouler($(id), duree(mediane(v)));
+    $(`${id}-note`).textContent = n ? `Délai médian, sur ${n} événement${s(n)}` : "Pas encore mesuré";
   });
 
   const temps = parPeriode(ev);
@@ -173,17 +261,129 @@ function actualiser(el) {
   const types = trier(compter(ev, (r) => libelle(TYPES, r.type)));
   const casernes = trier(compter(ev, (r) => caserneDe(r)?.caserne.name));
 
+  courbeMini($("m-ev"), temps.map((x) => x.n));
+  const parEtape = compter(ouverts, (r) => r.status);
+  barresMini($("m-ouverts"), ETAPES.map((id) => ({ n: parEtape[id] || 0, c: STATUTS[id].color, nom: STATUTS[id].label })));
   colonnes($("g-temps"), temps);
-  colonnes($("g-heure"), heures, (x) => x.cle % 6 === 0);
+  cadran($("g-heure"), heures);
   barres($("g-type"), types);
-  barres($("g-caserne"), casernes.slice(0, 8));
-  etapes($("g-etapes"), ouverts);
   danger($("g-danger"), ev);
+  fichesCasernes($("g-casernes"), ev);
   film.charger(ev);
+  afficherVeille();
 
   const table = (titre, lignes) =>
     `<table><caption>${titre}</caption><tbody>${lignes.filter((l) => l.n).map((l) => `<tr><th scope="row">${escapeHtml(l.bulle || l.nom)}</th><td>${l.n}</td></tr>`).join("") || "<tr><td>Aucune donnée</td></tr>"}</tbody></table>`;
   $("tb-tables").innerHTML = table("Dans le temps", temps) + table("Par heure", heures) + table("Par type", types) + table("Par caserne", casernes);
+}
+
+// ---------- Alertes ouvertes ----------
+
+// Toutes les alertes ouvertes chargées, quelle que soit la période affichée.
+let veille = null;
+
+function afficherVeille() {
+  const rang = (r) => (r.status === "nouveau" ? 0 : 1);
+  const ouvertes = donnees.evenements.filter((r) => ETAPES.includes(r.status)).sort((a, b) => rang(a) - rang(b) || heure(b) - heure(a));
+  const nouvelles = ouvertes.filter((r) => r.status === "nouveau").length;
+  const puce = $("tb-puce");
+  puce.classList.toggle("vif", nouvelles > 0);
+  puce.innerHTML = `<i></i>${ouvertes.length ? `${ouvertes.length} alerte${ouvertes.length > 1 ? "s" : ""} ouverte${ouvertes.length > 1 ? "s" : ""}${nouvelles ? `, ${nouvelles} à traiter` : ""}` : "Aucune alerte ouverte"}`;
+
+  const el = $("tb-veille");
+  const r = ouvertes.find((x) => x.id === veille) || ouvertes[0];
+  if (!r) {
+    el.innerHTML = `<div class="tb-veille-tete"><h3>En ce moment</h3></div><p class="tb-veille-vide"><i data-lucide="shield-check"></i>Aucune alerte ouverte.</p>`;
+    return;
+  }
+  const type = TYPES.find((t) => t.id === r.type) || TYPES.at(-1);
+  const near = caserneDe(r);
+  const etape = ETAPES.indexOf(r.status);
+  const onglets = ouvertes.slice(0, 4);
+  if (!onglets.includes(r)) onglets[onglets.length - 1] = r;
+  el.innerHTML = `
+    <div class="tb-veille-tete"><h3>En ce moment</h3>
+      ${onglets.length > 1 ? `<div class="tb-onglets">${onglets.map((x) => `<button type="button" data-veille="${x.id}" aria-pressed="${x === r}" aria-label="${escapeHtml(libelle(TYPES, x.type) || "Urgence")}, ${timeAgo(heure(x))}"><i data-lucide="${(TYPES.find((t) => t.id === x.type) || TYPES.at(-1)).icon}"></i></button>`).join("")}</div>` : ""}
+    </div>
+    <div class="tb-alerte ${r.status === "nouveau" ? "vif" : ""}">
+      <span class="tb-pastille"><i data-lucide="${type.icon}"></i></span>
+      <div><b>${escapeHtml(type.label)}</b><span>${timeAgo(heure(r))}</span></div>
+    </div>
+    <p class="tb-danger-texte ${dangerDe(r).id}">${dangerDe(r).fiche}</p>
+    ${r.repere || r.description ? `<p class="tb-texte">${escapeHtml(r.repere || r.description)}</p>` : ""}
+    <ol class="tb-piste">${ETAPES.map((id, i) => `<li class="${i <= etape ? "fait" : ""} ${i === etape ? "actuel" : ""}">${STATUTS[id].label}</li>`).join("")}</ol>
+    ${near ? `<p class="tb-proche"><i data-lucide="siren"></i><span>${near.affectee ? "Caserne affectée" : "Caserne la plus proche"}<b>${escapeHtml(near.caserne.name)}</b></span></p>` : ""}
+    <button type="button" class="tb-ouvrir" data-ouvrir="${r.id}">Voir l'alerte sur la carte <i data-lucide="arrow-right"></i></button>`;
+}
+
+// ---------- Petits graphiques ----------
+
+function courbeMini(el, valeurs) {
+  const max = Math.max(1, ...valeurs);
+  const pts = valeurs.map((v, i) => [(i / Math.max(1, valeurs.length - 1)) * 96 + 2, 34 - (v / max) * 28]);
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
+  if (el.dataset.d === d) return;
+  el.dataset.d = d;
+  el.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path class="aire" d="${d}L98 40L2 40Z"/><path class="trait" pathLength="1" d="${d}"/></svg>`;
+}
+
+function barresMini(el, liste) {
+  const max = Math.max(1, ...liste.map((x) => x.n));
+  el.innerHTML = `<div class="tb-mini-barres">${liste.map((x, i) => `<i style="--i:${i};background:${x.n ? x.c : "#D9DCE3"};height:${x.n ? 14 + (x.n / max) * 86 : 8}%" data-bulle="${x.nom} : ${x.n}"></i>`).join("")}</div>`;
+}
+
+// Cadran de 24 heures : minuit en haut, midi en bas.
+function cadran(el, heures) {
+  const max = Math.max(0, ...heures.map((x) => x.n));
+  el.className = `tb-cadran ${max ? "" : "tb-vide"}`;
+  const pic = heures.find((x) => x.n === max);
+  const cle = heures.map((x) => x.n).join();
+  if (!max || el.dataset.cle === cle) return;
+  el.dataset.cle = cle;
+  const R = 62;
+  el.innerHTML = `<svg viewBox="-130 -124 260 248" aria-hidden="true">${heures
+    .map((x, h) => {
+      const l = 8 + (x.n / max) * 34;
+      return `<g transform="rotate(${h * 15 + 7.5})" data-bulle="${x.bulle} : ${x.n} événement${x.n > 1 ? "s" : ""}"><rect x="-8" y="${-R - 44}" width="16" height="46" fill="transparent"/><line x1="0" x2="0" y1="${-R}" y2="${-R - l}" class="${x.n ? "plein" : ""}" style="--i:${h}" pathLength="1"/></g>`;
+    })
+    .join("")}<text y="${-R - 50}">0 h</text><text x="${R + 53}" y="4">6 h</text><text y="${R + 60}">12 h</text><text x="${-R - 53}" y="4">18 h</text><text class="grand" y="4">${pic.nom}</text><text y="24">heure de pointe</text></svg>`;
+}
+
+const anneau = (parts, total, rayon, epais) => {
+  const C = 2 * Math.PI * rayon;
+  let debut = 0;
+  return parts
+    .filter((p) => p.n)
+    .map((p) => {
+      const l = (p.n / total) * C;
+      const trou = parts.filter((x) => x.n).length > 1 ? 3 : 0;
+      const arc = `<circle r="${rayon}" fill="none" stroke="${p.color}" stroke-width="${epais}" style="--l:${Math.max(1, l - trou)};--c:${C};--d:${-debut}" ${p.bulle ? `data-bulle="${p.bulle}"` : ""}/>`;
+      debut += l;
+      return arc;
+    })
+    .join("");
+};
+
+function fichesCasernes(el, ev) {
+  const groupes = new Map();
+  ev.forEach((r) => {
+    const c = caserneDe(r)?.caserne;
+    if (c) groupes.set(c.id, [...(groupes.get(c.id) || []), r]);
+  });
+  const liste = [...groupes].map(([id, l]) => ({ c: CASERNES.find((x) => x.id === id), l })).sort((a, b) => b.l.length - a.l.length);
+  $("c-resume").textContent = liste.length
+    ? `${liste.length} caserne${liste.length > 1 ? "s" : ""} concernée${liste.length > 1 ? "s" : ""} sur ${CASERNES.length}. Un événement compte pour la caserne affectée, sinon pour la plus proche. Délai médian : avant la prise en charge.`
+    : "Aucun événement sur cette période.";
+  el.innerHTML = liste
+    .map(({ c, l }, i) => {
+      const clos = l.filter((r) => !ETAPES.includes(r.status)).length;
+      const part = Math.round((clos / l.length) * 100);
+      const prise = mediane(l.map((r) => delaiPrise(r)));
+      return `<section class="tb-caserne" style="--i:${Math.min(i, 10)}"><h3>${escapeHtml(c.name)}</h3>${c.approx ? "<small>Position approximative</small>" : ""}
+        <div><svg viewBox="-34 -34 68 68" role="img" aria-label="${part} % clôturés"><circle r="28" fill="none" stroke="#E4E8F0" stroke-width="8"/>${clos ? anneau([{ n: clos, color: "#1E6091" }, { n: l.length - clos, color: "transparent" }], l.length, 28, 8) : ""}<text y="2">${part} %</text><text class="petit" y="13">clôturés</text></svg>
+        <dl><dt>Événements</dt><dd>${l.length}</dd><dt>En cours</dt><dd>${l.length - clos}</dd><dt>Délai médian</dt><dd>${duree(prise)}</dd></dl></div></section>`;
+    })
+    .join("");
 }
 
 const trier = (compte) => Object.entries(compte).sort((a, b) => b[1] - a[1]).map(([nom, n]) => ({ cle: nom, nom, n }));
@@ -258,7 +458,7 @@ function colonnes(el, liste, etiquette) {
       n.className = "tb-colonne";
       n.dataset.bulle = `${x.bulle} : ${x.n} événement${x.n > 1 ? "s" : ""}`;
       n.children[0].textContent = max && i === sommet ? x.n : "";
-      n.children[1].style.height = `${max ? (x.n / max) * 130 : 0}px`;
+      n.children[1].style.height = `${max ? (x.n / max) * 150 : 0}px`;
       n.children[2].textContent = etiquette(x, i) ? x.nom : "";
     }
   );
@@ -272,23 +472,8 @@ function barres(el, liste) {
     liste,
     (x) => `<span>${escapeHtml(x.nom)}</span><b>0</b><i><u></u></i>`,
     (n, x) => {
-      defiler(n.children[1], x.n);
+      rouler(n.children[1], x.n);
       n.querySelector("u").style.width = `${(x.n / max) * 100}%`;
-    }
-  );
-}
-
-function etapes(el, ouverts) {
-  el.className = "tb-etapes";
-  const n = compter(ouverts, (r) => r.status);
-  synchroniser(
-    el,
-    ETAPES.map((id) => ({ cle: id, n: n[id] || 0 })),
-    (x) => `<b>0</b><span>${STATUTS[x.cle].label}</span>`,
-    (noeud, x) => {
-      noeud.style.setProperty("--c", STATUTS[x.cle].color);
-      noeud.classList.toggle("plein", x.n > 0);
-      defiler(noeud.children[0], x.n);
     }
   );
 }
@@ -296,19 +481,12 @@ function etapes(el, ouverts) {
 function danger(el, ev) {
   const n = compter(ev, (r) => dangerDe(r).id);
   el.className = `tb-danger ${ev.length ? "" : "tb-vide"}`;
-  if (!el.children.length) {
-    el.innerHTML = `<div class="tb-segments">${DANGERS_BARRE.map((d) => `<i style="background:${d.color}"></i>`).join("")}</div>
-      <ul>${DANGERS_BARRE.map((d) => `<li><i style="background:${d.color}"></i><span>${d.label}</span><b>0</b></li>`).join("")}</ul>`;
-    void el.offsetHeight;
-  }
-  DANGERS_BARRE.forEach((d, i) => {
-    const v = n[d.id] || 0;
-    const segment = el.querySelectorAll(".tb-segments i")[i];
-    segment.style.flexGrow = v;
-    segment.classList.toggle("nul", !v);
-    segment.dataset.bulle = `${d.label} : ${v} sur ${ev.length}`;
-    defiler(el.querySelectorAll("li b")[i], v);
-  });
+  const cle = DANGERS_BARRE.map((d) => n[d.id] || 0).join();
+  if (el.dataset.cle === cle) return;
+  el.dataset.cle = cle;
+  const parts = DANGERS_BARRE.map((d) => ({ ...d, n: n[d.id] || 0, bulle: `${d.label} : ${n[d.id] || 0} sur ${ev.length}` }));
+  el.innerHTML = `<svg viewBox="-70 -70 140 140" aria-hidden="true"><circle r="56" fill="none" stroke="#E4E8F0" stroke-width="14"/>${ev.length ? anneau(parts, ev.length, 56, 14) : ""}<text class="grand" y="6">${n.oui || 0}</text><text y="24">avec danger</text></svg>
+    <ul>${parts.map((d) => `<li><i style="background:${d.color}"></i><span>${d.label}</span><b>${d.n}</b></li>`).join("")}</ul>`;
 }
 
 function brancherBulle(el) {
@@ -321,7 +499,7 @@ function brancherBulle(el) {
     const r = cible.getBoundingClientRect();
     const demi = bulle.offsetWidth / 2 + 8;
     bulle.style.left = `${Math.min(innerWidth - demi, Math.max(demi, r.left + r.width / 2))}px`;
-    const barre = cible.querySelector?.("i") || cible;
+    const barre = cible.querySelector?.("i, line") || cible;
     bulle.style.top = `${barre.getBoundingClientRect().top - 22}px`;
   };
   el.addEventListener("pointerover", montrer);
@@ -396,12 +574,18 @@ function creerFilm() {
     montrer(Number(curseur.value));
   });
 
+  // Une carte cachée n'a pas de taille : le cadrage attend qu'elle soit visible.
+  function cadrer() {
+    map.invalidateSize();
+    if (points.length && map.getSize().x) map.fitBounds(L.latLngBounds(points.map((p) => p.rond.getLatLng())), { padding: [40, 40], maxZoom: 13, animate: false });
+  }
+
   return {
     arreter,
+    cadrer,
     charger(ev) {
       const liste = ev.filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng)).sort((a, b) => heure(a) - heure(b));
       const nouvelle = liste.map((r) => `${r.id}${r.danger}${r.type}`).join();
-      map.invalidateSize();
       if (nouvelle === signature && signature) return;
       signature = nouvelle;
       arreter();
@@ -418,7 +602,7 @@ function creerFilm() {
       }));
       curseur.max = points.length;
       curseur.disabled = jouer.disabled = !points.length;
-      if (points.length) map.fitBounds(L.latLngBounds(points.map((p) => p.rond.getLatLng())), { padding: [40, 40], maxZoom: 13, animate: false });
+      cadrer();
       montrer(points.length);
     },
   };

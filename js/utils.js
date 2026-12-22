@@ -34,7 +34,7 @@ export function timeAgo(ts) {
   if (s < 60) return "à l'instant";
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
-  return new Date(ts).toLocaleString("fr-FR");
+  return new Date(ts).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 }
 
 export function escapeHtml(str) {
