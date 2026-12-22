@@ -1,4 +1,4 @@
-import { TYPES, DANGERS, dangerDe } from "./constants.js";
+import { TYPES, DANGERS, dangerDe, estClos, rangDanger } from "./constants.js";
 import { bindReportActions } from "./actions.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { CASERNES, caserneDe, nomCaserne } from "./casernes.js";
@@ -201,7 +201,7 @@ export function renderMarkers(map, reports, admin = false) {
   const withCoords = reports.filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
 
   withCoords.forEach((r) => {
-    const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r) });
+    const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r), zIndexOffset: estClos(r) ? 0 : (3 - rangDanger(r)) * 1000 });
     marker.bindPopup(() => renderReportCard(r, { admin }), {
       maxWidth: 300,
       minWidth: 260,

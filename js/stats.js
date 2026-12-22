@@ -2,7 +2,7 @@
 import { TYPES, STATUTS, dangerDe } from "./constants.js";
 import { CASERNES, caserneDe } from "./casernes.js";
 import { escapeHtml, timeAgo } from "./utils.js";
-import { heure } from "./groupes.js";
+import { heure, parGravite } from "./groupes.js";
 
 const PERIODES = [[7, "7 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Tout"]];
 let jours = 30;
@@ -283,12 +283,12 @@ function actualiser(el) {
 let veille = null;
 
 function afficherVeille() {
-  const rang = (r) => (r.status === "nouveau" ? 0 : 1);
-  const ouvertes = donnees.evenements.filter((r) => ETAPES.includes(r.status)).sort((a, b) => rang(a) - rang(b) || heure(b) - heure(a));
+  const ouvertes = donnees.evenements.filter((r) => ETAPES.includes(r.status)).sort(parGravite);
   const nouvelles = ouvertes.filter((r) => r.status === "nouveau").length;
+  const graves = ouvertes.filter((r) => dangerDe(r).id === "oui").length;
   const puce = $("tb-puce");
-  puce.classList.toggle("vif", nouvelles > 0);
-  puce.innerHTML = `<i></i>${ouvertes.length ? `${ouvertes.length} alerte${ouvertes.length > 1 ? "s" : ""} ouverte${ouvertes.length > 1 ? "s" : ""}${nouvelles ? `, ${nouvelles} à traiter` : ""}` : "Aucune alerte ouverte"}`;
+  puce.classList.toggle("vif", nouvelles + graves > 0);
+  puce.innerHTML = `<i></i>${ouvertes.length ? `${ouvertes.length} alerte${ouvertes.length > 1 ? "s" : ""} ouverte${ouvertes.length > 1 ? "s" : ""}${graves ? `, ${graves} avec personnes en danger` : nouvelles ? `, ${nouvelles} à traiter` : ""}` : "Aucune alerte ouverte"}`;
 
   const el = $("tb-veille");
   const r = ouvertes.find((x) => x.id === veille) || ouvertes[0];
@@ -370,18 +370,23 @@ function fichesCasernes(el, ev) {
     const c = caserneDe(r)?.caserne;
     if (c) groupes.set(c.id, [...(groupes.get(c.id) || []), r]);
   });
-  const liste = [...groupes].map(([id, l]) => ({ c: CASERNES.find((x) => x.id === id), l })).sort((a, b) => b.l.length - a.l.length);
+  const liste = [...groupes].map(([id, l]) => {
+    const ouverts = l.filter((r) => ETAPES.includes(r.status));
+    return { c: CASERNES.find((x) => x.id === id), l, ouverts, graves: ouverts.filter((r) => dangerDe(r).id === "oui").length };
+  });
+  // En haut, les casernes qui ont des personnes en danger en ce moment.
+  liste.sort((a, b) => b.graves - a.graves || b.ouverts.length - a.ouverts.length || b.l.length - a.l.length);
   $("c-resume").textContent = liste.length
-    ? `${liste.length} caserne${liste.length > 1 ? "s" : ""} concernée${liste.length > 1 ? "s" : ""} sur ${CASERNES.length}. Un événement compte pour la caserne affectée, sinon pour la plus proche. Délai médian : avant la prise en charge.`
+    ? `${liste.length} caserne${liste.length > 1 ? "s" : ""} concernée${liste.length > 1 ? "s" : ""} sur ${CASERNES.length}. Un événement compte pour la caserne affectée, sinon pour la plus proche. « Avec danger » compte les alertes ouvertes. Le délai médian va jusqu’à la prise en charge.`
     : "Aucun événement sur cette période.";
   el.innerHTML = liste
-    .map(({ c, l }, i) => {
-      const clos = l.filter((r) => !ETAPES.includes(r.status)).length;
+    .map(({ c, l, ouverts, graves }, i) => {
+      const clos = l.length - ouverts.length;
       const part = Math.round((clos / l.length) * 100);
       const prise = mediane(l.map((r) => delaiPrise(r)));
-      return `<section class="tb-caserne" style="--i:${Math.min(i, 10)}"><h3>${escapeHtml(c.name)}</h3>${c.approx ? "<small>Position approximative</small>" : ""}
+      return `<section class="tb-caserne ${graves ? "grave" : ""}" style="--i:${Math.min(i, 10)}"><h3>${escapeHtml(c.name)}</h3>${c.approx ? "<small>Position approximative</small>" : ""}
         <div><svg viewBox="-34 -34 68 68" role="img" aria-label="${part} % clôturés"><circle r="28" fill="none" stroke="#E4E8F0" stroke-width="8"/>${clos ? anneau([{ n: clos, color: "#1E6091" }, { n: l.length - clos, color: "transparent" }], l.length, 28, 8) : ""}<text y="2">${part} %</text><text class="petit" y="13">clôturés</text></svg>
-        <dl><dt>Événements</dt><dd>${l.length}</dd><dt>En cours</dt><dd>${l.length - clos}</dd><dt>Délai médian</dt><dd>${duree(prise)}</dd></dl></div></section>`;
+        <dl><dt>Événements</dt><dd>${l.length}</dd><dt>En cours</dt><dd>${l.length - clos}</dd><dt>Avec danger</dt><dd class="${graves ? "rouge" : ""}">${graves}</dd><dt>Délai médian</dt><dd>${duree(prise)}</dd></dl></div></section>`;
     })
     .join("");
 }
@@ -585,7 +590,7 @@ function creerFilm() {
     cadrer,
     charger(ev) {
       const liste = ev.filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng)).sort((a, b) => heure(a) - heure(b));
-      const nouvelle = liste.map((r) => `${r.id}${r.danger}${r.type}`).join();
+      const nouvelle = liste.map((r) => `${r.id}${dangerDe(r).id}${r.type}`).join();
       if (nouvelle === signature && signature) return;
       signature = nouvelle;
       arreter();

@@ -4,7 +4,7 @@
 // décide. Le signalement rattaché garde ses données et porte dans "groupe"
 // l'identifiant du signalement principal.
 import { distanceKm } from "./casernes.js";
-import { estClos } from "./constants.js";
+import { DANGERS, estClos, rangDanger } from "./constants.js";
 
 const RAYON_KM = 0.3;
 const DELAI_MS = 60 * 60 * 1000;
@@ -22,9 +22,21 @@ export function organiser(reports) {
     .filter((r) => !estRattache(r))
     .map((r) => ({ ...r, membres: reports.filter((m) => m.id !== r.id && m.groupe === r.id && !r.groupe) }));
   visibles.forEach((r) => {
+    // Un seul témoin qui voit des personnes en danger suffit pour tout le groupe.
+    r.pire = DANGERS[Math.min(...[r, ...r.membres].map(rangDanger))].id;
     r.proche = estClos(r) ? null : trouverProche(r, visibles);
   });
-  return visibles;
+  return visibles.sort(parGravite);
+}
+
+// Ordre d'affichage : alertes ouvertes avant les closes, puis la plus grave
+// d'abord. À gravité égale, celles que personne n'a prises en charge passent
+// devant, puis les plus récentes. Les closes restent par date.
+export function parGravite(a, b) {
+  const clos = estClos(a) - estClos(b);
+  if (clos) return clos;
+  if (estClos(a)) return heure(b) - heure(a);
+  return rangDanger(a) - rangDanger(b) || (b.status === "nouveau") - (a.status === "nouveau") || heure(b) - heure(a);
 }
 
 // Le plus proche signalement antérieur, encore ouvert, du même type.

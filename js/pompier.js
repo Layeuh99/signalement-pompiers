@@ -1,11 +1,11 @@
 import { subscribeToReports } from "./reports.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
-import { TYPES, dangerDe, estClos, estEnCours } from "./constants.js";
+import { TYPES, DANGERS, dangerDe, estClos, estEnCours } from "./constants.js";
 import { showToast } from "./utils.js";
 import { bindReportActions, effacer } from "./actions.js";
 import { oublierPhotos } from "./photos.js";
-import { organiser } from "./groupes.js";
+import { organiser, parGravite } from "./groupes.js";
 import { renderStats, ouvrirStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
 import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
@@ -217,10 +217,11 @@ function ecouter() {
 function announceNew(reports, recus) {
   const waiting = reports.filter((r) => r.status === "nouveau");
   document.title = waiting.length ? `(${waiting.length}) ${PAGE_TITLE}` : PAGE_TITLE;
-  const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)) : [];
+  const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)).sort(parGravite) : [];
   knownIds = new Set(recus.map((r) => r.id));
   if (!fresh.length) return;
-  showToast(fresh.length > 1 ? `${fresh.length} nouveaux signalements` : "Nouveau signalement", "error");
+  const grave = dangerDe(fresh[0]).id === "oui" ? " : personnes en danger" : "";
+  showToast((fresh.length > 1 ? `${fresh.length} nouveaux signalements` : "Nouveau signalement") + grave, "error");
   beep();
   notifier(fresh[0], fresh.length);
 }
@@ -351,6 +352,20 @@ function renderFilters() {
   });
 }
 
+const fiche = (r) => renderReportCard(r, { admin: state.admin });
+
+// La liste arrive triée par gravité : un titre sépare chaque niveau.
+function parRubrique(liste) {
+  const rubriques = [
+    ...DANGERS.map((d) => ({ id: d.id, titre: d.fiche, l: liste.filter((r) => !estClos(r) && dangerDe(r) === d) })),
+    { id: "clos", titre: "Clôturés", l: liste.filter(estClos) },
+  ];
+  return rubriques
+    .filter((x) => x.l.length)
+    .map((x) => `<h3 class="rubrique ${x.id}"><i></i>${x.titre}<span>${x.l.length}</span></h3>${x.l.map(fiche).join("")}`)
+    .join("");
+}
+
 function renderList() {
   if (state.loading) {
     els.list.innerHTML = `<div class="loading-row">Chargement des signalements…</div>`;
@@ -367,7 +382,7 @@ function renderList() {
 
   const dansCorbeille = state.filter === "corbeille";
   const vider = dansCorbeille && state.admin ? `<button type="button" class="outline-btn" id="vider-corbeille">Vider la corbeille</button>` : "";
-  els.list.innerHTML = vider + filtered.map((r) => renderReportCard(r, { admin: state.admin })).join("") + piedDeListe();
+  els.list.innerHTML = vider + (dansCorbeille ? filtered.map(fiche).join("") : parRubrique(filtered)) + piedDeListe();
   brancherPied();
   document.getElementById("vider-corbeille")?.addEventListener("click", () => effacer(state.corbeille));
   if (!dansCorbeille) filtered.forEach((r) => updateCaserneDistance(els.list, r));

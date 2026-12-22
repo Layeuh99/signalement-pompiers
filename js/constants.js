@@ -34,7 +34,10 @@ export const STATUTS = {
 
 export const estClos = (r) => r.status === "cloture" || r.status === "faux";
 export const estEnCours = (r) => !estClos(r) && r.status !== "nouveau";
-export const dangerDe = (r) => DANGERS.find((d) => d.id === r.danger) || DANGERS[1];
+// "pire" : réponse la plus grave d'un groupe de signalements (groupes.js).
+export const dangerDe = (r) => DANGERS.find((d) => d.id === (r.pire || r.danger)) || DANGERS[1];
+// 0 = personnes en danger, 1 = non précisé, 2 = personne en danger.
+export const rangDanger = (r) => DANGERS.indexOf(dangerDe(r));
 
 // Signalements enregistrés avant décembre 2026 : anciens statuts et gravité.
 const ANCIENS_STATUTS = { encours: "affecte", traite: "cloture" };

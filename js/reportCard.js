@@ -1,4 +1,4 @@
-import { TYPES, STATUTS, dangerDe } from "./constants.js";
+import { TYPES, STATUTS, dangerDe, estClos } from "./constants.js";
 import { timeAgo, escapeHtml } from "./utils.js";
 import { blocPhoto } from "./photos.js";
 import { caserneDe, nomCaserne } from "./casernes.js";
@@ -57,7 +57,7 @@ export function renderReportCard(r, { admin = false } = {}) {
   }
 
   return `
-    <div class="report-card">
+    <div class="report-card ${dangerInfo.id === "oui" && !estClos(r) ? "report-grave" : ""}">
       <div class="report-head">
         <div class="report-type">
           <div class="type-icon" style="background:${typeInfo.color}1a;color:${typeInfo.color}"><i data-lucide="${typeInfo.icon}"></i></div>

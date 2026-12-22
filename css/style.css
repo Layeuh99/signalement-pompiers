@@ -1225,6 +1225,8 @@ b[data-texte] i { font-style: normal; }
 .tb-caserne svg { flex: none; width: 92px; }
 .tb-caserne text { font-size: 14px !important; font-weight: 700; fill: #1C1F23 !important; }
 .tb-caserne text.petit { font-size: 9px !important; font-weight: 400; }
+.tb-caserne.grave { border-color: rgba(214,40,40,0.45); }
+.tb-caserne dd.rouge { color: #B31F1F; }
 .tb-caserne dl { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; margin: 0; font-size: 14px; }
 .tb-caserne dt { color: #5B5F66; }
 .tb-caserne dd { margin: 0; font-weight: 700; text-align: right; white-space: nowrap; }
@@ -1280,3 +1282,14 @@ b[data-texte] i { font-style: normal; }
 .liste-pied { padding: 16px 0 24px; text-align: center; font-size: 14px; color: #5B5F66; }
 .report-carte-corbeille { padding-bottom: 16px; }
 .report-carte-corbeille .groupe-box { margin-top: 10px; }
+
+/* ---------- Classement par gravité ---------- */
+.rubrique { display: flex; align-items: center; gap: 9px; margin: 14px 2px 0; font-size: 15px; }
+.rubrique:first-child { margin-top: 0; }
+.rubrique i { width: 11px; height: 11px; border-radius: 50%; background: #7C8691; }
+.rubrique.oui { color: #B31F1F; }
+.rubrique.oui i { background: var(--red); }
+.rubrique.nsp i { background: #B45309; }
+.rubrique.clos i { background: var(--green); }
+.rubrique span { margin-left: auto; font-weight: 600; color: #5B5F66; }
+.report-grave { border: 2px solid var(--red); }
