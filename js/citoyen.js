@@ -311,6 +311,7 @@ function showSuccess(id) {
   els.citoyenForm.classList.add("hidden");
   els.sendBar.classList.add("hidden");
   els.citoyenSuccess.classList.remove("hidden");
+  window.scrollTo(0, 0);
 }
 
 function resetForm() {
