@@ -34,6 +34,7 @@ function afficherVue() {
   Object.entries(VUES).forEach(([nom, id]) => document.getElementById(id).classList.toggle("hidden", nom !== vue));
   Object.entries(onglets).forEach(([nom, btn]) => btn.classList.toggle("active", nom === vue));
   roleSwitch.classList.toggle("hidden", vue === "accueil");
+  document.body.dataset.vue = vue;
   initialiser[vue]?.();
   delete initialiser[vue];
   window.dispatchEvent(new Event("resize"));

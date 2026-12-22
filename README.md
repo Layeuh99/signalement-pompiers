@@ -194,6 +194,8 @@ Repris de la version ArcGIS Online (Survey123 et Experience Builder) :
   obligatoire ;
 - statuts Nouveau, Affecté, En route, Sur place, Clôturé et Fausse alerte. L'heure
   du premier passage à chaque statut est enregistrée par le serveur ;
+- formulaire de signalement repris du formulaire Survey123 (mêmes questions, même
+  ordre, même style). La vidéo n'y est pas : elle demande Firebase Storage ;
 - fiche d'intervention avec la caserne affectée et les observations. Affecter une
   caserne à un nouveau signalement le fait passer à « Affecté » ;
 - « Y aller avec Google Maps », depuis la position du pompier.

@@ -49,59 +49,83 @@
         <p id="demo-note" class="hidden"><strong>Version de démonstration :</strong> les signalements ne sont pas transmis à une caserne.</p>
       </div>
 
-      <div id="citoyen-form">
-        <div class="geo-strip" id="geo-strip">
-          <span id="geo-icon"><i data-lucide="loader-circle" class="spin"></i></span>
-          <span id="geo-text">Localisation en cours…</span>
-          <button id="geo-retry" type="button" class="link-btn hidden">Réessayer</button>
-          <button id="geo-manual" type="button" class="link-btn">Placer sur la carte</button>
-        </div>
-        <div id="geo-map-wrap" class="hidden">
-          <p class="geo-help">Touchez la carte à l'endroit de l'urgence. Vous pouvez déplacer le repère.</p>
-          <div id="geo-map"></div>
-        </div>
+      <form id="citoyen-form" class="enquete" novalidate>
+        <header class="enquete-titre">
+          <h1>Signaler une urgence aux sapeurs-pompiers</h1>
+        </header>
+        <p class="enquete-intro">Incendie, accident, personne en danger : indiquez ce qui se passe et où.<span id="transmis"> Votre signalement est transmis directement aux sapeurs-pompiers.</span> En cas de danger immédiat, appelez aussi le <a href="tel:18">18</a>.</p>
 
-        <div class="field">
-          <label>Que se passe-t-il ?</label>
-          <div id="type-grid" class="grid-2"></div>
-        </div>
+        <fieldset class="question" id="q-type">
+          <legend>Que se passe-t-il ?<b class="requis" aria-label="obligatoire">*</b></legend>
+          <div id="type-grid" class="choix"></div>
+          <p class="erreur" role="alert"></p>
+        </fieldset>
 
-        <div class="field">
-          <label>Y a-t-il des personnes blessées ou en danger ?</label>
-          <div id="danger-row" class="row"></div>
-        </div>
+        <fieldset class="question" id="q-danger">
+          <legend>Y a-t-il des personnes blessées ou en danger ?</legend>
+          <div id="danger-row" class="choix"></div>
+        </fieldset>
 
-        <div class="field">
-          <label for="repere">Repère ou adresse (optionnel)</label>
-          <input type="text" id="repere" maxlength="200" placeholder="Quartier, rue, bâtiment proche" />
-        </div>
-
-        <div class="field">
-          <label for="description">Décrivez ce qui se passe (optionnel)</label>
-          <textarea id="description" rows="3" placeholder="Nombre de victimes, ce qui s'est passé, dangers visibles…"></textarea>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label>Votre nom</label>
-            <input type="text" id="nom-temoin" placeholder="Optionnel" />
+        <div class="question" id="q-lieu">
+          <h2>Lieu de l'incident<b class="requis" aria-label="obligatoire">*</b></h2>
+          <div class="lieu" id="lieu">
+            <div class="lieu-recherche">
+              <input type="search" id="lieu-recherche" placeholder="Rechercher une adresse ou un lieu" aria-label="Rechercher une adresse ou un lieu" enterkeyhint="search" autocomplete="off" />
+              <button type="button" id="lieu-chercher" aria-label="Lancer la recherche"><i data-lucide="search"></i></button>
+              <ul id="lieu-resultats" class="hidden"></ul>
+            </div>
+            <div id="geo-map"></div>
+            <div class="lieu-coords">
+              <label>Latitude : <input type="text" inputmode="decimal" id="lieu-lat" autocomplete="off" /></label>
+              <label>Longitude : <input type="text" inputmode="decimal" id="lieu-lng" autocomplete="off" /></label>
+            </div>
           </div>
-          <div class="field">
-            <label for="telephone">Votre téléphone</label>
-            <input type="tel" id="telephone" maxlength="30" autocomplete="tel" placeholder="Pour vous rappeler" required />
+          <p class="lieu-etat" id="geo-text" aria-live="polite"></p>
+          <p class="erreur" role="alert"></p>
+        </div>
+
+        <div class="question">
+          <label for="repere">Repère ou adresse (quartier, rue, bâtiment proche)</label>
+          <input type="text" id="repere" maxlength="200" />
+        </div>
+
+        <div class="question">
+          <label for="description">Décrivez ce qui se passe</label>
+          <div class="zone-texte">
+            <textarea id="description" rows="4" maxlength="1000"></textarea>
+            <span id="description-reste" aria-hidden="true">1000</span>
           </div>
         </div>
 
-        <div class="field">
-          <label>Photo (optionnel)</label>
-          <input type="file" id="photo-input" accept="image/*" capture="environment" class="hidden" />
-          <button id="photo-btn" class="dashed-btn"><i data-lucide="camera"></i> Prendre / ajouter une photo</button>
+        <div class="question">
+          <h2>Photo de la situation (si possible sans danger)</h2>
+          <input type="file" id="photo-input" accept="image/*" class="hidden" />
+          <input type="file" id="photo-camera" accept="image/*" capture="environment" class="hidden" />
+          <div id="photo-choix" class="photo-choix">
+            <button type="button" id="photo-btn">Déposer une image ici ou sélectionner une image</button>
+            <button type="button" id="photo-prendre" aria-label="Prendre une photo"><i data-lucide="camera"></i></button>
+          </div>
           <div id="photo-preview-wrap" class="hidden">
             <img id="photo-preview" alt="Photo de l'incident" />
-            <button id="photo-remove" class="photo-remove"><i data-lucide="x"></i></button>
+            <button type="button" id="photo-remove" class="photo-remove" aria-label="Retirer la photo"><i data-lucide="x"></i></button>
           </div>
         </div>
-      </div>
+
+        <div class="question">
+          <label for="nom-temoin">Votre nom</label>
+          <input type="text" id="nom-temoin" maxlength="100" autocomplete="name" />
+        </div>
+
+        <div class="question" id="q-telephone">
+          <label for="telephone">Votre numéro de téléphone (pour vous rappeler)<b class="requis" aria-label="obligatoire">*</b></label>
+          <input type="tel" id="telephone" maxlength="30" autocomplete="tel" />
+          <p class="erreur" role="alert"></p>
+        </div>
+
+        <div class="enquete-envoi">
+          <button type="submit" id="send-btn">Envoyer</button>
+        </div>
+      </form>
 
       <div id="citoyen-success" class="success-panel hidden">
         <div class="success-icon"><i data-lucide="check"></i></div>
@@ -116,11 +140,6 @@
         <p>Mettez-vous en sécurité. Tant que l'étape « Pris en charge » n'est pas cochée, appelez le 18. Gardez cette page ouverte pour suivre votre signalement.</p>
         <p><a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a></p>
         <button id="new-report-btn" class="outline-btn">Nouveau signalement</button>
-      </div>
-
-      <div class="send-bar" id="send-bar">
-        <p id="send-help" class="send-help" aria-live="polite"></p>
-        <button id="send-btn" class="send-btn" disabled><i data-lucide="siren"></i> Alerter les sapeurs-pompiers</button>
       </div>
     </section>
 

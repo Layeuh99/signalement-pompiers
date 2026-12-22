@@ -111,25 +111,6 @@ svg.lucide.spin {
 /* ---------- Vue Temoin ---------- */
 .view { max-width: 720px; margin: 0 auto; }
 
-#citoyen-form { padding: 20px 20px 110px; }
-
-.geo-strip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(74,78,84,0.07);
-  font-size: 14px;
-  margin-bottom: 24px;
-}
-
-.geo-strip.ok { background: rgba(46,125,50,0.07); color: var(--green); }
-.geo-strip.error { background: rgba(214,40,40,0.07); color: var(--red); }
-
-.geo-strip span:first-child { font-size: 16px; }
-
-#geo-text { flex: 1; font-weight: 500; }
 
 .link-btn {
   background: none;
@@ -161,62 +142,6 @@ svg.lucide.spin {
 }
 .field-row .field { margin-bottom: 0; }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.type-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.type-card svg.lucide { width: 18px; height: 18px; }
-
-.type-card:hover:not(.selected) {
-  border-color: #C9C8C4;
-  background: #FAFAF8;
-}
-
-.type-card.selected { border-width: 1px; }
-
-.row { display: flex; gap: 8px; }
-
-.gravite-btn {
-  flex: 1;
-  padding: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  color: var(--charcoal);
-  transition: all 0.15s;
-}
-
-.gravite-btn:hover:not(.selected) {
-  border-color: #C9C8C4;
-  background: #FAFAF8;
-}
-
-.gravite-btn.selected {
-  border-color: var(--red);
-  background: rgba(214,40,40,0.06);
-  color: var(--red);
-}
-
 textarea, input[type="text"], input[type="tel"] {
   width: 100%;
   padding: 12px 14px;
@@ -227,29 +152,6 @@ textarea, input[type="text"], input[type="tel"] {
   resize: none;
 }
 textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
-
-.dashed-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 16px;
-  border-radius: 12px;
-  border: 1px dashed #C9C8C4;
-  background: transparent;
-  color: #5B5F66;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.dashed-btn:hover {
-  border-color: var(--charcoal);
-  color: var(--charcoal);
-  background: rgba(28,31,35,0.03);
-}
 
 #photo-preview-wrap { position: relative; margin-top: 10px; }
 #photo-preview {
@@ -274,17 +176,6 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
   height: 34px;
   cursor: pointer;
   font-size: 12px;
-}
-
-.send-bar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 16px;
-  background: rgba(255,255,255,0.95);
-  backdrop-filter: blur(6px);
-  border-top: 1px solid #EEEDEA;
 }
 
 .send-btn {
@@ -998,7 +889,6 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
   /* En dessous de 400px (iPhone SE, petits Android), 2 colonnes écrasent le
      texte des types d'urgence les plus longs ("Noyade / secours nautique",
      "Malaise / urgence médicale") : on repasse en une seule colonne. */
-  .grid-2 { grid-template-columns: 1fr; }
 }
 
 /* ---------- Appel au 18 et position manuelle ---------- */
@@ -1010,12 +900,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
   font-size: 16px; font-weight: 700; text-decoration: none;
 }
 .success-panel .urgence-call { max-width: 320px; margin: 0 auto; }
-.geo-help { margin: 0 0 8px; font-size: 14px; }
-#geo-map-wrap { margin: -10px 0 24px; }
-#geo-map { height: 260px; border-radius: 12px; z-index: 0; }
 .geo-pin { background: var(--red); border: 4px solid #fff; border-radius: 50%; box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
-.geo-strip { flex-wrap: wrap; }
-.geo-strip .link-btn { min-height: 32px; font-size: 13px; }
 .toolbar-actions { flex-wrap: wrap; flex-shrink: 1; margin-left: 0; }
 .filters { min-width: 0; flex-wrap: wrap; }
 #sound-btn { min-height: 36px; font-size: 13px; }
@@ -1065,11 +950,7 @@ a.brand { color: inherit; text-decoration: none; }
 .accueil-appel .urgence-call { background: none; border: 2px solid var(--red); color: var(--red); }
 
 /* ---------- Formulaire et fiche d'intervention ---------- */
-#citoyen-form { padding-bottom: 150px; }
-#danger-row .gravite-btn { min-height: 48px; }
 .field label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--charcoal); }
-.send-help { max-width: 720px; margin: 0 auto 8px; font-size: 13px; text-align: center; color: #5B5F66; }
-.send-help:empty { display: none; }
 .report-depart { margin: 0 16px 4px 40px; font-size: 12px; color: #5B5F66; }
 .map-popup .report-depart { margin: 0 12px 4px 36px; }
 .report-contact a { color: var(--blue); font-weight: 700; }
@@ -1087,3 +968,67 @@ a.report-itineraire { text-decoration: none; }
 .fiche .fiche-erreur { color: var(--red); }
 .fiche-actions { display: flex; gap: 10px; }
 .fiche-actions .send-btn { margin: 0; }
+
+/* ---------- Formulaire de signalement (repris de Survey123) ---------- */
+body[data-vue="signaler"] { background: #B04035; }
+#view-citoyen { max-width: 640px; padding: 0 0 40px; }
+#view-citoyen .urgence-bar { margin: 20px 0; border-radius: 4px; background: #fff; }
+.success-panel { background: #fff; border-radius: 4px; padding: 48px 24px; }
+.enquete { background: #fff; border-radius: 4px; }
+.enquete-titre { background: #7F0F0F; color: #fff; padding: 16px 36px; border-radius: 4px 4px 0 0; }
+.enquete-titre h1 { font-size: 19px; font-weight: 600; line-height: 1.3; margin: 0; }
+.enquete-intro { margin: 0; padding: 18px 36px; font-size: 15px; line-height: 1.5; color: #4A4E54; border-bottom: 1px solid var(--border); }
+.enquete-intro a { color: #7F0F0F; font-weight: 700; }
+.question { border: 0; margin: 0; padding: 18px 36px; min-width: 0; }
+.question legend, .question h2, .question > label { display: block; padding: 0; margin: 0 0 14px; font-size: 17px; font-weight: 600; line-height: 1.35; color: #323232; }
+.question legend { float: left; width: 100%; }
+.question legend + .choix { clear: both; }
+.requis { color: #C62828; }
+.choix { display: flex; flex-wrap: wrap; gap: 9px; }
+.choix-carte { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 17px; border: 1px solid #C9C8C4; border-radius: 2px; font-size: 15px; color: #4A4E54; cursor: pointer; }
+.choix-carte:hover { border-color: #7F0F0F; }
+.choix-carte input { appearance: none; flex: none; width: 21px; height: 21px; margin: 0; border: 3px solid #C4C4C4; border-radius: 50%; background: #fff; cursor: pointer; }
+.choix-carte input:checked { border: 6px solid #7F0F0F; }
+.choix-carte:has(input:checked) { border-color: #7F0F0F; background: #FBF1F0; color: #7F0F0F; }
+.choix-carte:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.enquete input[type="text"], .enquete input[type="tel"], .enquete input[type="search"], .enquete textarea { width: 100%; border: 1px solid #C9C8C4; border-radius: 2px; padding: 11px 12px; font: inherit; font-size: 16px; background: #fff; color: var(--charcoal); }
+.enquete input:focus, .enquete textarea:focus { border-color: #7F0F0F; }
+.zone-texte { position: relative; }
+.zone-texte textarea { display: block; resize: vertical; padding-bottom: 26px; }
+.zone-texte span { position: absolute; right: 16px; bottom: 6px; font-size: 13px; color: #6A6E75; }
+.lieu { border: 1px solid #C9C8C4; background: #fff; }
+.lieu-recherche { position: relative; display: flex; gap: 6px; padding: 8px; }
+.lieu-recherche button { flex: none; }
+#lieu-chercher { width: 46px; border: 1px solid #C9C8C4; border-radius: 2px; background: #fff; color: #7F0F0F; font-size: 18px; cursor: pointer; }
+#lieu-resultats { position: absolute; z-index: 2; top: 100%; left: 8px; right: 8px; margin: -4px 0 0; padding: 0; list-style: none; background: #fff; border: 1px solid #C9C8C4; box-shadow: 0 4px 12px rgba(0,0,0,0.18); }
+#lieu-resultats li { padding: 12px; font-size: 14px; border-bottom: 1px solid var(--border); }
+#lieu-resultats li:has(button) { padding: 0; }
+#lieu-resultats button { width: 100%; padding: 12px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+#lieu-resultats button:hover { background: #FBF1F0; }
+#geo-map { height: 280px; z-index: 0; }
+.leaflet-bar a.lieu-outil { display: flex; align-items: center; justify-content: center; font-size: 16px; color: #323232; }
+.lieu.plein { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; }
+.lieu.plein #geo-map { flex: 1; height: auto; }
+.lieu-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px; }
+.lieu-coords label { font-size: 14px; color: #4A4E54; }
+.enquete .lieu-coords input { margin-top: 4px; padding: 8px 10px; }
+.lieu-etat { margin: 8px 0 0; font-size: 14px; color: #4A4E54; }
+.erreur { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: #C62828; }
+.erreur:empty, .lieu-etat:empty { display: none; }
+.invalide .choix-carte, .invalide .lieu, .enquete .invalide input[type="tel"] { border-color: #C62828; }
+.photo-choix { display: flex; gap: 9px; }
+.photo-choix button { min-height: 48px; border: 1px dashed #B04035; border-radius: 2px; background: #fff; color: #7F0F0F; font: inherit; font-size: 15px; cursor: pointer; }
+.photo-choix button:hover { background: #FBF1F0; }
+#photo-btn { flex: 1; padding: 8px 12px; }
+#photo-prendre { flex: none; width: 48px; font-size: 20px; }
+.enquete-envoi { padding: 18px 36px 32px; text-align: center; }
+#send-btn { min-width: 160px; min-height: 48px; padding: 10px 28px; border: 0; border-radius: 2px; background: #7F0F0F; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+#send-btn:hover:not(:disabled) { background: #641010; }
+#send-btn:disabled { opacity: 0.6; cursor: progress; }
+@media (max-width: 660px) {
+  #view-citoyen { padding: 0; }
+  #view-citoyen .urgence-bar { margin: 0; border-radius: 0; }
+  .enquete, .enquete-titre, .success-panel { border-radius: 0; }
+  .enquete-titre, .enquete-intro, .question, .enquete-envoi { padding-left: 16px; padding-right: 16px; }
+  #send-btn { width: 100%; }
+}
