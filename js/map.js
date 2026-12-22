@@ -1,7 +1,7 @@
 import { TYPES, DANGERS, dangerDe } from "./constants.js";
 import { bindReportActions } from "./actions.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
-import { CASERNES, caserneDe } from "./casernes.js";
+import { CASERNES, caserneDe, nomCaserne } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 import { escapeHtml } from "./utils.js";
 
@@ -91,7 +91,7 @@ function addLegendControl(map) {
         <div class="map-legend-title">Type d'urgence</div>
         ${TYPES.map((t) => `<div class="map-legend-row"><i data-lucide="${t.icon}"></i> ${t.label}</div>`).join("")}
         <div class="map-legend-title">Autres éléments</div>
-        <div class="map-legend-row"><i data-lucide="siren"></i> Caserne de sapeurs-pompiers</div>
+        <div class="map-legend-row"><i data-lucide="siren"></i> Caserne (contour en tirets : position approximative)</div>
         <div class="map-legend-row"><span class="map-legend-line"></span> Itinéraire routier</div>
       </div>
     `;
@@ -162,10 +162,10 @@ function locateRealtime(map, btn) {
   );
 }
 
-function casterneIcon() {
+function casterneIcon(approx) {
   return L.divIcon({
     className: "caserne-marker",
-    html: `<span class="caserne-marker-pin"><i data-lucide="siren"></i></span>`,
+    html: `<span class="caserne-marker-pin${approx ? " approx" : ""}"><i data-lucide="siren"></i></span>`,
     iconSize: [28, 28],
     iconAnchor: [14, 14],
     popupAnchor: [0, -14],
@@ -174,8 +174,8 @@ function casterneIcon() {
 
 function renderCasernes() {
   CASERNES.forEach((c) => {
-    const marker = L.marker([c.lat, c.lng], { icon: casterneIcon() });
-    marker.bindPopup(`<div class="caserne-popup"><strong><i data-lucide="siren"></i> ${c.name}</strong></div>`);
+    const marker = L.marker([c.lat, c.lng], { icon: casterneIcon(c.approx) });
+    marker.bindPopup(`<div class="caserne-popup"><strong><i data-lucide="siren"></i> ${nomCaserne(c)}</strong>${c.tel ? `<br><a href="tel:+221${c.tel.replace(/ /g, "")}">${c.tel}</a>` : ""}</div>`);
     casernesLayer.addLayer(marker);
   });
 }

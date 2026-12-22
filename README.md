@@ -112,10 +112,14 @@ marqueurs colorés par gravité avec l'icône du type d'urgence, popup avec le d
 du signalement et les boutons de changement de statut, recadrage automatique sur
 les signalements filtrés.
 
-**Casernes et itinéraires (Sénégal)** : `js/casernes.js` contient les casernes de
-sapeurs-pompiers du Sénégal (BNSP), avec leurs coordonnées réelles issues
-d'OpenStreetMap (requête Overpass sur `amenity=fire_station`, données ouvertes
-ODbL). Chaque signalement affiche automatiquement la caserne la plus proche et
+**Casernes et itinéraires (Sénégal)** : `js/casernes.js` contient 47 casernes de
+sapeurs-pompiers (BNSP). 29 positions viennent d'OpenStreetMap (données ouvertes
+ODbL). Les 18 autres casernes sont attestées par la liste officielle ou par la
+presse, mais leur position exacte est inconnue : le point est au centre de la
+ville et l'application affiche « position approximative ». Les sources et les
+remarques sont dans `donnees/casernes_senegal.csv` et `.geojson`, avec deux
+colonnes vides (`verifie_terrain`, `date_verification`) pour la collecte.
+Chaque signalement affiche automatiquement la caserne la plus proche et
 un bouton « Voir l'itinéraire sur la carte » (calcul interne, plus de lien
 sortant vers Google Maps). Sur la carte, ouvrir le popup d'un signalement trace
 l'itinéraire routier réel entre la caserne et le lieu du signalement.

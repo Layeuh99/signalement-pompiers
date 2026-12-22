@@ -530,6 +530,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
   box-shadow: 0 1px 4px rgba(0,0,0,0.25);
 }
 
+.caserne-marker-pin.approx { border-style: dashed; opacity: 0.8; }
 .caserne-marker-pin svg.lucide { width: 15px; height: 15px; }
 
 /* ---------- Contrôles cartographiques (couches, légende, position) ---------- */

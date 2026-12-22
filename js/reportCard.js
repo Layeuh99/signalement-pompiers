@@ -1,6 +1,6 @@
 import { TYPES, STATUTS, dangerDe } from "./constants.js";
 import { timeAgo, escapeHtml, safePhoto } from "./utils.js";
-import { caserneDe } from "./casernes.js";
+import { caserneDe, nomCaserne } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 
 // Rendu HTML d'un signalement, partagé entre la liste (pompier.js) et les
@@ -82,11 +82,12 @@ export function renderReportCard(r) {
         near
           ? `
       <div class="report-caserne">
-        <div class="report-caserne-name"><i data-lucide="siren"></i> ${near.affectee ? "Caserne affectée" : "Caserne la plus proche"} : ${escapeHtml(near.caserne.name)} <span class="report-caserne-dist" data-report-id="${r.id}">· calcul de la distance…</span></div>
+        <div class="report-caserne-name"><i data-lucide="siren"></i> ${near.affectee ? "Caserne affectée" : "Caserne la plus proche"} : ${escapeHtml(nomCaserne(near.caserne))} <span class="report-caserne-dist" data-report-id="${r.id}">· calcul de la distance…</span></div>
         <button type="button" class="report-itineraire" data-report-id="${r.id}">
           <i data-lucide="route"></i> Voir l'itinéraire sur la carte
         </button>
         <a class="report-itineraire" target="_blank" rel="noopener noreferrer" href="${maps(`&origin=${near.caserne.lat},${near.caserne.lng}`)}"><i data-lucide="map-pinned"></i> Trajet depuis cette caserne</a>
+        ${near.caserne.tel ? `<a class="report-itineraire" href="tel:+221${near.caserne.tel.replace(/ /g, "")}"><i data-lucide="phone"></i> Appeler la caserne : ${near.caserne.tel}</a>` : ""}
       </div>`
           : ""
       }

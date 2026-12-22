@@ -1,0 +1,1088 @@
+{
+ "type": "FeatureCollection",
+ "name": "casernes_senegal",
+ "attribution": "© contributeurs OpenStreetMap (ODbL)",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.4396038,
+     14.6833898
+    ]
+   },
+   "properties": {
+    "id": "sn-1",
+    "nom": "État-major BNSP et caserne Malick Sy, Dakar",
+    "ville": "Dakar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 829 22 00",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/43785817",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.4397137,
+     14.7262067
+    ]
+   },
+   "properties": {
+    "id": "sn-2",
+    "nom": "Caserne Sapeurs-Pompiers, Dakar (secteur Hann)",
+    "ville": "Dakar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/393063205",
+    "remarque": "Absente de la liste officielle consultée : nom et activité à vérifier",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.4372039,
+     14.7604944
+    ]
+   },
+   "properties": {
+    "id": "sn-3",
+    "nom": "Centre de secours des Parcelles Assainies",
+    "ville": "Dakar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 855 77 21",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/198554895",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.4571792,
+     14.7180717
+    ]
+   },
+   "properties": {
+    "id": "sn-5",
+    "nom": "12e compagnie, Dieuppeul",
+    "ville": "Dakar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 825 42 92",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/352272590",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.3880179,
+     14.7714256
+    ]
+   },
+   "properties": {
+    "id": "sn-6",
+    "nom": "13e compagnie, Guédiawaye",
+    "ville": "Guédiawaye",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 837 06 75",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/100100523",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.3410936,
+     14.7425317
+    ]
+   },
+   "properties": {
+    "id": "sn-7",
+    "nom": "Caserne Sapeurs-Pompiers ZI Mbao",
+    "ville": "Mbao",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/225454404",
+    "remarque": "Peut correspondre à la caserne de Pikine de la liste officielle (33 834 02 80) : à vérifier",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.0698672,
+     14.6657587
+    ]
+   },
+   "properties": {
+    "id": "sn-8",
+    "nom": "Caserne Sapeurs-Pompiers (Aéroport AIBD)",
+    "ville": "Diass",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/384203282",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.400387,
+     14.6692412
+    ]
+   },
+   "properties": {
+    "id": "sn-9",
+    "nom": "Caserne de Gorée",
+    "ville": "Gorée",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 822 27 51",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/12321400303",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.2819405,
+     14.7234044
+    ]
+   },
+   "properties": {
+    "id": "sn-10",
+    "nom": "Caserne de Rufisque",
+    "ville": "Rufisque",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "33 836 47 09",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/2342292318",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.9244693,
+     14.7901895
+    ]
+   },
+   "properties": {
+    "id": "sn-11",
+    "nom": "21e compagnie, Thiès",
+    "ville": "Thiès",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 951 14 01",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/2153416139",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.5031852,
+     16.0337691
+    ]
+   },
+   "properties": {
+    "id": "sn-12",
+    "nom": "51e compagnie, Saint-Louis",
+    "ville": "Saint-Louis",
+    "region": "Saint-Louis",
+    "groupement": "GIS 5",
+    "telephone": "33 961 12 56",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/203570588",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.888264,
+     14.8397456
+    ]
+   },
+   "properties": {
+    "id": "sn-13",
+    "nom": "23e compagnie, Touba",
+    "ville": "Touba",
+    "region": "Diourbel",
+    "groupement": "GIS 2",
+    "telephone": "33 976 41 81",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/5079428021",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -14.9277194,
+     12.8963169
+    ]
+   },
+   "properties": {
+    "id": "sn-14",
+    "nom": "42e compagnie, Kolda",
+    "ville": "Kolda",
+    "region": "Kolda",
+    "groupement": "GIS 4",
+    "telephone": "33 996 15 62",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/9015598038",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -13.6814149,
+     13.7753497
+    ]
+   },
+   "properties": {
+    "id": "sn-15",
+    "nom": "61e compagnie, Tambacounda",
+    "ville": "Tambacounda",
+    "region": "Tambacounda",
+    "groupement": "GIS 6",
+    "telephone": "33 981 18 00",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/584208482",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.1231737,
+     15.3978484
+    ]
+   },
+   "properties": {
+    "id": "sn-16",
+    "nom": "Caserne de Linguère",
+    "ville": "Linguère",
+    "region": "Louga",
+    "groupement": "GIS 5",
+    "telephone": "33 968 11 82",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/1006147031",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.7309413,
+     12.3802317
+    ]
+   },
+   "properties": {
+    "id": "sn-17",
+    "nom": "Caserne de Cap Skirring",
+    "ville": "Cap Skirring",
+    "region": "Ziguinchor",
+    "groupement": "GIS 4",
+    "telephone": "33 993 54 07",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/219025089",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.0746903,
+     14.1386308
+    ]
+   },
+   "properties": {
+    "id": "sn-18",
+    "nom": "31e compagnie, Kaolack",
+    "ville": "Kaolack",
+    "region": "Kaolack",
+    "groupement": "GIS 3",
+    "telephone": "33 941 23 54",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/350854660",
+    "remarque": "Nommée « Administration Sapeurs Pompiers » dans OpenStreetMap",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.4051338,
+     14.3475192
+    ]
+   },
+   "properties": {
+    "id": "sn-19",
+    "nom": "32e compagnie, Fatick",
+    "ville": "Fatick",
+    "region": "Fatick",
+    "groupement": "GIS 3",
+    "telephone": "33 949 21 06",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/3744102345",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.6392385,
+     15.1112934
+    ]
+   },
+   "properties": {
+    "id": "sn-20",
+    "nom": "Caserne de Ngaye Mékhé",
+    "ville": "Mékhé",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 955 52 56",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/5379038383",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.3370802,
+     15.4843051
+    ]
+   },
+   "properties": {
+    "id": "sn-21",
+    "nom": "Caserne de Guéoul",
+    "ville": "Guéoul",
+    "region": "Louga",
+    "groupement": "GIS 5",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/11912142055",
+    "remarque": "Absente de la liste officielle consultée : activité à vérifier",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.2110369,
+     15.6192722
+    ]
+   },
+   "properties": {
+    "id": "sn-22",
+    "nom": "52e compagnie, Louga",
+    "ville": "Louga",
+    "region": "Louga",
+    "groupement": "GIS 5",
+    "telephone": "33 967 11 34",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/1833345004",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.8049045,
+     14.9621322
+    ]
+   },
+   "properties": {
+    "id": "sn-23",
+    "nom": "Caserne de Tivaouane",
+    "ville": "Tivaouane",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 955 19 73",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/350342641",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.0070417,
+     14.4441031
+    ]
+   },
+   "properties": {
+    "id": "sn-24",
+    "nom": "Caserne de Saly",
+    "ville": "Saly Portudal",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 957 06 02",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/3732658490",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.4325705,
+     14.6751665
+    ]
+   },
+   "properties": {
+    "id": "sn-25",
+    "nom": "Compagnie spéciale du port autonome de Dakar",
+    "ville": "Dakar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/14002502001",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.3227539,
+     14.779172
+    ]
+   },
+   "properties": {
+    "id": "sn-26",
+    "nom": "Centre de secours de Keur Massar",
+    "ville": "Keur Massar",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/494682138",
+    "remarque": "Inaugurée en août 2024",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.274256,
+     12.5847991
+    ]
+   },
+   "properties": {
+    "id": "sn-27",
+    "nom": "41e compagnie, Ziguinchor",
+    "ville": "Ziguinchor",
+    "region": "Ziguinchor",
+    "groupement": "GIS 4",
+    "telephone": "33 991 10 63",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/202395519",
+    "remarque": "Bâtiment nommé « Groupement Sapeur Pompier » dans OpenStreetMap",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.2331719,
+     12.7954141
+    ]
+   },
+   "properties": {
+    "id": "sn-28",
+    "nom": "Caserne de Bignona",
+    "ville": "Bignona",
+    "region": "Ziguinchor",
+    "groupement": "GIS 4",
+    "telephone": "33 994 06 73",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "way/661486846",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.5596283,
+     12.7109084
+    ]
+   },
+   "properties": {
+    "id": "sn-29",
+    "nom": "43e compagnie, Sédhiou",
+    "ville": "Sédhiou",
+    "region": "Sédhiou",
+    "groupement": "GIS 4",
+    "telephone": "33 995 00 32",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/4453226491",
+    "remarque": "Nommé « Sapeur Pompier » mais classé bureau de poste dans OpenStreetMap",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -14.9499495,
+     16.6356876
+    ]
+   },
+   "properties": {
+    "id": "sn-30",
+    "nom": "53e compagnie, Podor",
+    "ville": "Podor",
+    "region": "Saint-Louis",
+    "groupement": "GIS 5",
+    "telephone": "33 965 16 65",
+    "position": "relevée (OpenStreetMap)",
+    "objet_osm": "node/4386369996",
+    "remarque": "Nommé « camp sapeur » dans OpenStreetMap",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.227822,
+     14.654562
+    ]
+   },
+   "properties": {
+    "id": "sn-31",
+    "nom": "22e compagnie, Diourbel",
+    "ville": "Diourbel",
+    "region": "Diourbel",
+    "groupement": "GIS 2",
+    "telephone": "33 971 13 19",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/249742121",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.971484,
+     14.4207396
+    ]
+   },
+   "properties": {
+    "id": "sn-32",
+    "nom": "24e compagnie, Mbour",
+    "ville": "Mbour",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 957 25 84",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/286752859",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.449262,
+     14.69548
+    ]
+   },
+   "properties": {
+    "id": "sn-33",
+    "nom": "Centre de secours de Bambey",
+    "ville": "Bambey",
+    "region": "Diourbel",
+    "groupement": "GIS 2",
+    "telephone": "33 973 34 81",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/292939503",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.691803,
+     14.760535
+    ]
+   },
+   "properties": {
+    "id": "sn-34",
+    "nom": "Caserne de Khombole",
+    "ville": "Khombole",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "33 953 10 28",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/3659463017",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.548433,
+     14.10197
+    ]
+   },
+   "properties": {
+    "id": "sn-35",
+    "nom": "Caserne de Kaffrine",
+    "ville": "Kaffrine",
+    "region": "Kaffrine",
+    "groupement": "GIS 3",
+    "telephone": "",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/292953346",
+    "remarque": "Téléphone officiel non retrouvé",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.4674807,
+     14.1263545
+    ]
+   },
+   "properties": {
+    "id": "sn-36",
+    "nom": "Caserne de Foundiougne",
+    "ville": "Foundiougne",
+    "region": "Fatick",
+    "groupement": "GIS 3",
+    "telephone": "33 947 14 41",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/3329032979",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.774751,
+     13.745571
+    ]
+   },
+   "properties": {
+    "id": "sn-37",
+    "nom": "Caserne de Nioro du Rip",
+    "ville": "Nioro du Rip",
+    "region": "Kaolack",
+    "groupement": "GIS 3",
+    "telephone": "33 944 36 90",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/2599359813",
+    "remarque": "Nouvelle caserne inaugurée avant mai 2026 : téléphone à vérifier",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -14.803538,
+     13.979578
+    ]
+   },
+   "properties": {
+    "id": "sn-38",
+    "nom": "Caserne de Koungheul",
+    "ville": "Koungheul",
+    "region": "Kaffrine",
+    "groupement": "GIS 3",
+    "telephone": "33 946 73 78",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/2251183429",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -14.107583,
+     13.147235
+    ]
+   },
+   "properties": {
+    "id": "sn-39",
+    "nom": "Caserne de Vélingara",
+    "ville": "Vélingara",
+    "region": "Kolda",
+    "groupement": "GIS 4",
+    "telephone": "33 997 15 46",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/351551931",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -14.0778102,
+     12.9279675
+    ]
+   },
+   "properties": {
+    "id": "sn-40",
+    "nom": "Caserne de Kounkané",
+    "ville": "Kounkané",
+    "region": "Kolda",
+    "groupement": "GIS 4",
+    "telephone": "33 997 12 03",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/351553993",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -13.7601374,
+     13.1388856
+    ]
+   },
+   "properties": {
+    "id": "sn-41",
+    "nom": "Caserne de Médina Gounass",
+    "ville": "Médina Gounass",
+    "region": "Kolda",
+    "groupement": "GIS 4",
+    "telephone": "33 997 11 24",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/351540931",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -15.688449,
+     16.466294
+    ]
+   },
+   "properties": {
+    "id": "sn-42",
+    "nom": "Caserne de Richard Toll",
+    "ville": "Richard Toll",
+    "region": "Saint-Louis",
+    "groupement": "GIS 5",
+    "telephone": "33 963 32 42",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/288544251",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -13.255916,
+     15.656563
+    ]
+   },
+   "properties": {
+    "id": "sn-43",
+    "nom": "Caserne de Matam",
+    "ville": "Matam",
+    "region": "Matam",
+    "groupement": "GIS 5",
+    "telephone": "33 966 22 65",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/249744563",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -12.1855655,
+     12.5570752
+    ]
+   },
+   "properties": {
+    "id": "sn-44",
+    "nom": "62e compagnie, Kédougou",
+    "ville": "Kédougou",
+    "region": "Kédougou",
+    "groupement": "GIS 6",
+    "telephone": "33 985 11 30",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/3060297408",
+    "remarque": "",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -12.7151588,
+     14.1814908
+    ]
+   },
+   "properties": {
+    "id": "sn-45",
+    "nom": "Caserne de Goudiry",
+    "ville": "Goudiry",
+    "region": "Tambacounda",
+    "groupement": "GIS 6",
+    "telephone": "",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/351518334",
+    "remarque": "Inaugurée le 27 novembre 2025, à environ 2 km du centre-ville",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.726216,
+     14.538246
+    ]
+   },
+   "properties": {
+    "id": "sn-46",
+    "nom": "Centre de secours de Ndiaganiao",
+    "ville": "Ndiaganiao",
+    "region": "Thiès",
+    "groupement": "GIS 2",
+    "telephone": "",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/3670543271",
+    "remarque": "Inauguré le 21 mai 2026",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -17.1842439,
+     14.7202187
+    ]
+   },
+   "properties": {
+    "id": "sn-47",
+    "nom": "15e compagnie, Diamniadio",
+    "ville": "Diamniadio",
+    "region": "Dakar",
+    "groupement": "GIS 1",
+    "telephone": "",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/3303351290",
+    "remarque": "Inaugurée le 24 octobre 2026, dans le pôle urbain",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -16.372533,
+     13.878452
+    ]
+   },
+   "properties": {
+    "id": "sn-48",
+    "nom": "34e compagnie, Sokone",
+    "ville": "Sokone",
+    "region": "Fatick",
+    "groupement": "GIS 3",
+    "telephone": "",
+    "position": "approximative (centre de la ville)",
+    "objet_osm": "node/293773405",
+    "remarque": "Inaugurée le 3 décembre 2026",
+    "verifie_terrain": "",
+    "date_verification": ""
+   }
+  }
+ ]
+}
