@@ -163,8 +163,7 @@ inscrit dans la collection `pompiers`.
 2. Publier le contenu de `firestore.rules` dans **Firestore Database > Règles**.
 3. Fusionner la branche dans `main` pour mettre le site à jour, juste après.
 
-Entre les étapes 2 et 3, les témoins peuvent toujours signaler avec l'ancien site,
-mais les pompiers ne peuvent pas changer un statut.
+Faire les étapes 2 et 3 à la suite : le site et les règles doivent être de la même version.
 
 `MODE_DEMO`, dans `js/constants.js`, affiche au témoin que les signalements ne sont
 pas transmis à une caserne. Ne le passer à `false` que si une équipe surveille
@@ -182,3 +181,18 @@ réellement le poste de commandement.
   contient ni nom, ni téléphone, ni description, ni photo.
 
 Après toute modification de la liste des fichiers, mettre à jour `sw.js`.
+
+## Formulaire et suivi des interventions
+
+Repris de la version ArcGIS Online (Survey123 et Experience Builder) :
+
+- huit types d'urgence, question sur les personnes en danger, repère, téléphone
+  obligatoire ;
+- statuts Nouveau, Affecté, En route, Sur place, Clôturé et Fausse alerte. L'heure
+  du premier passage à chaque statut est enregistrée par le serveur ;
+- fiche d'intervention avec la caserne affectée et les observations. Affecter une
+  caserne à un nouveau signalement le fait passer à « Affecté » ;
+- « Y aller avec Google Maps », depuis la position du pompier.
+
+Les listes sont dans `js/constants.js`. Un nouveau type ou statut doit aussi être
+ajouté à `firestore.rules`. Liens directs : `#signaler` et `#pompiers`.

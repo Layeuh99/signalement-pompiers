@@ -1,6 +1,6 @@
-import { TYPES, GRAVITES, STATUTS } from "./constants.js";
+import { TYPES, STATUTS, dangerDe } from "./constants.js";
 import { timeAgo, escapeHtml, safePhoto } from "./utils.js";
-import { nearestCaserne } from "./casernes.js";
+import { caserneDe } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 
 // Rendu HTML d'un signalement, partagé entre la liste (pompier.js) et les
@@ -9,11 +9,13 @@ import { fetchRoute, trafficLabel } from "./routing.js";
 export function renderReportCard(r) {
   const typeInfo = TYPES.find((t) => t.id === r.type) || TYPES[TYPES.length - 1];
   const statutInfo = STATUTS[r.status] || STATUTS.nouveau;
-  const graviteInfo = GRAVITES.find((g) => g.id === r.gravite);
-  const graviteColor = r.gravite === "grave" ? "#D62828" : r.gravite === "moyenne" ? "#F4A300" : "#4A4E54";
+  const dangerInfo = dangerDe(r);
   // Heure du serveur en priorité : celle du téléphone peut être fausse.
   const ts = r.createdAt?.toMillis ? r.createdAt.toMillis() : Number(r.clientTimestamp) || Date.now();
-  const near = Number.isFinite(r.lat) && Number.isFinite(r.lng) ? nearestCaserne(r.lat, r.lng) : null;
+  const near = caserneDe(r);
+  const maps = (extra = "") =>
+    `https://www.google.com/maps/dir/?api=1&travelmode=driving${extra}&destination=${Number(r.lat)},${Number(r.lng)}`;
+  const tel = String(r.telephone || "").replace(/[^\d+]/g, "");
 
   const statusButtons = Object.entries(STATUTS)
     .map(
@@ -22,7 +24,7 @@ export function renderReportCard(r) {
         class="status-btn"
         data-id="${r.id}"
         data-status="${key}"
-        style="color:${r.status === key ? val.color : "#8a8e95"}; background:${r.status === key ? val.color + "10" : "transparent"}"
+        style="color:${r.status === key ? val.color : "#5B5F66"}; background:${r.status === key ? val.color + "10" : "transparent"}"
       >${val.label}</button>`
     )
     .join("");
@@ -56,8 +58,10 @@ export function renderReportCard(r) {
       }
 
       <div class="badge-row">
-        <span class="badge" style="background:${graviteColor}1a;color:${graviteColor};border:1px solid ${graviteColor}55">${escapeHtml(graviteInfo?.label || "")}</span>
+        <span class="badge" style="background:${dangerInfo.color}1a;color:${dangerInfo.color};border:1px solid ${dangerInfo.color}55">${dangerInfo.fiche}</span>
       </div>
+
+      ${r.repere ? `<div class="report-contact"><b>Repère :</b> ${escapeHtml(r.repere)}</div>` : ""}
 
       ${r.description ? `<p class="report-desc">${escapeHtml(r.description)}</p>` : ""}
 
@@ -65,27 +69,32 @@ export function renderReportCard(r) {
 
       ${
         r.nomTemoin || r.telephone
-          ? `<div class="report-contact">${escapeHtml(r.nomTemoin || "Témoin anonyme")}${r.telephone ? " · " + escapeHtml(r.telephone) : ""}</div>`
+          ? `<div class="report-contact">${escapeHtml(r.nomTemoin || "Témoin anonyme")}${r.telephone ? `, <a href="tel:${tel}">${escapeHtml(r.telephone)}</a>` : ""}</div>`
           : ""
       }
 
-      <a class="report-map" href="https://www.google.com/maps?q=${r.lat},${r.lng}" target="_blank" rel="noopener noreferrer">
-        <i data-lucide="map-pin"></i> Ouvrir la localisation (${Number(r.lat).toFixed(5)}, ${Number(r.lng).toFixed(5)})
+      <a class="report-map" href="${maps("&dir_action=navigate")}" target="_blank" rel="noopener noreferrer">
+        <i data-lucide="navigation"></i> Y aller avec Google Maps
       </a>
+      <p class="report-depart">Départ : votre position actuelle</p>
 
       ${
         near
           ? `
       <div class="report-caserne">
-        <div class="report-caserne-name"><i data-lucide="siren"></i> ${escapeHtml(near.caserne.name)} <span class="report-caserne-dist" data-report-id="${r.id}">· calcul de la distance…</span></div>
+        <div class="report-caserne-name"><i data-lucide="siren"></i> ${near.affectee ? "Caserne affectée" : "Caserne la plus proche"} : ${escapeHtml(near.caserne.name)} <span class="report-caserne-dist" data-report-id="${r.id}">· calcul de la distance…</span></div>
         <button type="button" class="report-itineraire" data-report-id="${r.id}">
-          <i data-lucide="navigation"></i> Voir l'itinéraire sur la carte
+          <i data-lucide="route"></i> Voir l'itinéraire sur la carte
         </button>
+        <a class="report-itineraire" target="_blank" rel="noopener noreferrer" href="${maps(`&origin=${near.caserne.lat},${near.caserne.lng}`)}"><i data-lucide="map-pinned"></i> Trajet depuis cette caserne</a>
       </div>`
           : ""
       }
 
       ${r.updatedBy ? `<div class="report-contact">Dernier changement : ${escapeHtml(r.updatedBy)}${r.updatedAt?.toMillis ? ", " + timeAgo(r.updatedAt.toMillis()) : ""}</div>` : ""}
+
+      ${r.observations ? `<div class="report-contact"><b>Observations :</b> ${escapeHtml(r.observations)}</div>` : ""}
+      <button type="button" class="report-fiche" data-report-id="${r.id}"><i data-lucide="clipboard-pen"></i> Fiche d'intervention</button>
 
       <div class="status-row">${statusButtons}</div>
 
@@ -105,7 +114,7 @@ export function renderReportCard(r) {
 // (liste ou popup de la carte).
 export async function updateCaserneDistance(root, r) {
   if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) return;
-  const near = nearestCaserne(r.lat, r.lng);
+  const near = caserneDe(r);
   if (!near) return;
 
   const info = await fetchRoute(near.caserne, r);

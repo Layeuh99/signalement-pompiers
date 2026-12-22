@@ -1,4 +1,4 @@
-import { initCitoyenView } from "./citoyen.js";
+import { initCitoyenView, suiviEnCours } from "./citoyen.js";
 import { initPompierView } from "./pompier.js";
 
 // Les icônes (Lucide) sont insérées sous forme de balises <i data-lucide="...">
@@ -20,38 +20,34 @@ const iconObserver = new MutationObserver(() => {
 iconObserver.observe(document.body, { childList: true, subtree: true });
 window.lucide?.createIcons();
 
-const tabCitoyen = document.getElementById("tab-citoyen");
-const tabPompier = document.getElementById("tab-pompier");
-const viewCitoyen = document.getElementById("view-citoyen");
-const viewPompier = document.getElementById("view-pompier");
+const VUES = { accueil: "view-accueil", signaler: "view-citoyen", pompiers: "view-pompier" };
+const roleSwitch = document.getElementById("role-switch");
+const onglets = { signaler: document.getElementById("tab-citoyen"), pompiers: document.getElementById("tab-pompier") };
+const initialiser = { signaler: initCitoyenView, pompiers: initPompierView };
 
-let pompierInitialized = false;
-
-function showCitoyen() {
-  tabCitoyen.classList.add("active");
-  tabPompier.classList.remove("active");
-  viewCitoyen.classList.remove("hidden");
-  viewPompier.classList.add("hidden");
+// Chaque vue a son adresse (#signaler, #pompiers) : on peut partager un lien
+// direct, et le bouton retour du téléphone fonctionne. Le GPS n'est demandé
+// qu'à l'ouverture du formulaire.
+function afficherVue() {
+  const demandee = location.hash.slice(1);
+  const vue = VUES[demandee] ? demandee : "accueil";
+  Object.entries(VUES).forEach(([nom, id]) => document.getElementById(id).classList.toggle("hidden", nom !== vue));
+  Object.entries(onglets).forEach(([nom, btn]) => btn.classList.toggle("active", nom === vue));
+  roleSwitch.classList.toggle("hidden", vue === "accueil");
+  initialiser[vue]?.();
+  delete initialiser[vue];
+  window.dispatchEvent(new Event("resize"));
+  window.scrollTo(0, 0);
 }
 
-function showPompier() {
-  tabPompier.classList.add("active");
-  tabCitoyen.classList.remove("active");
-  viewPompier.classList.remove("hidden");
-  viewCitoyen.classList.add("hidden");
-  if (!pompierInitialized) {
-    initPompierView();
-    pompierInitialized = true;
-  }
-}
-
-tabCitoyen.addEventListener("click", showCitoyen);
-tabPompier.addEventListener("click", showPompier);
+Object.entries(onglets).forEach(([nom, btn]) => btn.addEventListener("click", () => (location.hash = nom)));
+window.addEventListener("hashchange", afficherVue);
 
 // Installation sur l'écran d'accueil et ouverture avec un réseau faible.
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch((err) => console.warn("Mode hors ligne indisponible :", err));
 }
 
-// Démarrage : la vue témoin est active par défaut
-initCitoyenView();
+// Un témoin qui a un signalement en cours retrouve directement son suivi.
+if (!location.hash && suiviEnCours()) location.replace("#signaler");
+else afficherVue();

@@ -15,22 +15,33 @@
 <body>
 
   <header class="topbar">
-    <div class="brand">
+    <a class="brand" href="#accueil" aria-label="Retour à l'accueil">
       <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 2C8 2 5 5 5 9v4l-2 4h18l-2-4V9c0-4-3-7-7-7z" fill="#D62828"/>
         <circle cx="12" cy="20" r="1.6" fill="#D62828"/>
       </svg>
       <span>ALERTE SECOURS</span>
-    </div>
-    <div class="role-switch">
-      <button id="tab-citoyen" class="role-btn active">Je signale un accident</button>
-      <button id="tab-pompier" class="role-btn">Poste de commandement</button>
+    </a>
+    <div class="role-switch hidden" id="role-switch">
+      <button id="tab-citoyen" class="role-btn">Signaler une urgence</button>
+      <button id="tab-pompier" class="role-btn">Espace pompiers</button>
     </div>
   </header>
 
   <main>
+    <!-- ===================== ACCUEIL ===================== -->
+    <section id="view-accueil" class="view accueil">
+      <h1>Que voulez-vous faire ?</h1>
+      <a class="accueil-btn principal" href="#signaler"><i data-lucide="siren"></i> Signaler une urgence</a>
+      <a class="accueil-btn" href="#pompiers"><i data-lucide="shield"></i> Espace pompiers</a>
+      <div class="accueil-appel">
+        <p>Danger immédiat ? Appelez d'abord les sapeurs-pompiers.</p>
+        <a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a>
+      </div>
+    </section>
+
     <!-- ===================== VUE TEMOIN ===================== -->
-    <section id="view-citoyen" class="view">
+    <section id="view-citoyen" class="view hidden">
 
       <div class="urgence-bar">
         <a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a>
@@ -51,17 +62,22 @@
         </div>
 
         <div class="field">
-          <label>Type d'urgence</label>
+          <label>Que se passe-t-il ?</label>
           <div id="type-grid" class="grid-2"></div>
         </div>
 
         <div class="field">
-          <label>Gravité</label>
-          <div id="gravite-row" class="row"></div>
+          <label>Y a-t-il des personnes blessées ou en danger ?</label>
+          <div id="danger-row" class="row"></div>
         </div>
 
         <div class="field">
-          <label>Description (optionnel)</label>
+          <label for="repere">Repère ou adresse (optionnel)</label>
+          <input type="text" id="repere" maxlength="200" placeholder="Quartier, rue, bâtiment proche" />
+        </div>
+
+        <div class="field">
+          <label for="description">Décrivez ce qui se passe (optionnel)</label>
           <textarea id="description" rows="3" placeholder="Nombre de victimes, ce qui s'est passé, dangers visibles…"></textarea>
         </div>
 
@@ -71,8 +87,8 @@
             <input type="text" id="nom-temoin" placeholder="Optionnel" />
           </div>
           <div class="field">
-            <label>Téléphone</label>
-            <input type="tel" id="telephone" placeholder="Optionnel" />
+            <label for="telephone">Votre téléphone</label>
+            <input type="tel" id="telephone" maxlength="30" autocomplete="tel" placeholder="Pour vous rappeler" required />
           </div>
         </div>
 
@@ -91,9 +107,11 @@
         <div class="success-icon"><i data-lucide="check"></i></div>
         <h2>Signalement enregistré</h2>
         <ol id="suivi" class="suivi" aria-live="polite">
-          <li data-etape="nouveau"><b>Enregistré</b><span>En attente de lecture par un pompier</span></li>
-          <li data-etape="encours"><b>Pris en charge</b><span>Un pompier traite votre signalement</span></li>
-          <li data-etape="traite"><b>Terminé</b><span>L'intervention est close</span></li>
+          <li><b>Enregistré</b><span>En attente de lecture par un pompier</span></li>
+          <li><b>Pris en charge</b><span>Une caserne traite votre signalement</span></li>
+          <li><b>En route</b><span>L'équipe se dirige vers le lieu</span></li>
+          <li><b>Sur place</b><span>L'équipe est arrivée</span></li>
+          <li><b>Terminé</b><span>Le signalement est clos</span></li>
         </ol>
         <p>Mettez-vous en sécurité. Tant que l'étape « Pris en charge » n'est pas cochée, appelez le 18. Gardez cette page ouverte pour suivre votre signalement.</p>
         <p><a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a></p>
@@ -101,6 +119,7 @@
       </div>
 
       <div class="send-bar" id="send-bar">
+        <p id="send-help" class="send-help" aria-live="polite"></p>
         <button id="send-btn" class="send-btn" disabled><i data-lucide="siren"></i> Alerter les sapeurs-pompiers</button>
       </div>
     </section>
@@ -109,7 +128,7 @@
     <section id="view-pompier" class="view hidden">
       <div id="pompier-login" class="pompier-login">
         <form id="pompier-login-form">
-          <h2><i data-lucide="lock"></i> Poste de commandement</h2>
+          <h2><i data-lucide="lock"></i> Espace pompiers</h2>
           <p class="pompier-login-sub">Accès réservé aux sapeurs-pompiers authentifiés.</p>
           <div class="field">
             <label>Email</label>
@@ -153,6 +172,26 @@
       </div>
     </section>
   </main>
+
+  <dialog id="fiche" class="fiche" aria-labelledby="fiche-titre">
+    <form id="fiche-form">
+      <h2 id="fiche-titre"></h2>
+      <p id="fiche-heures"></p>
+      <div class="field">
+        <label for="fiche-caserne">Caserne affectée</label>
+        <select id="fiche-caserne"></select>
+      </div>
+      <div class="field">
+        <label for="fiche-observations">Observations de l'équipe</label>
+        <textarea id="fiche-observations" rows="5" maxlength="2000"></textarea>
+      </div>
+      <p id="fiche-erreur" class="fiche-erreur" role="alert"></p>
+      <div class="fiche-actions">
+        <button type="button" id="fiche-fermer" class="outline-btn">Fermer</button>
+        <button type="submit" id="fiche-enregistrer" class="send-btn">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 

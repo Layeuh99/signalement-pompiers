@@ -1,11 +1,12 @@
 import { subscribeToReports } from "./reports.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
-import { TYPES, GRAVITES } from "./constants.js";
+import { TYPES, dangerDe, estClos, estEnCours } from "./constants.js";
 import { showToast } from "./utils.js";
 import { bindReportActions } from "./actions.js";
 import { organiser } from "./groupes.js";
 import { renderStats } from "./stats.js";
+import { initFiche } from "./fiche.js";
 import { login, logout, onAuthChange } from "./auth.js";
 
 const state = {
@@ -42,6 +43,7 @@ export function initPompierView() {
 
   els.soundBtn = document.getElementById("sound-btn");
   els.soundBtn.addEventListener("click", toggleAlerts);
+  initFiche();
   els.loginForm.addEventListener("submit", handleLogin);
   els.logoutBtn.addEventListener("click", () => logout());
 
@@ -158,7 +160,7 @@ async function notifier(r, nombre) {
   if (!audio || window.Notification?.permission !== "granted") return;
   const type = TYPES.find((t) => t.id === r.type)?.label || "Urgence";
   const titre = nombre > 1 ? `${nombre} nouveaux signalements` : `Nouveau signalement : ${type}`;
-  const options = { body: GRAVITES.find((g) => g.id === r.gravite)?.label || "", icon: "icons/icon-192.png", tag: r.id, requireInteraction: true };
+  const options = { body: [dangerDe(r).fiche, r.repere].filter(Boolean).join(", "), icon: "icons/icon-192.png", tag: r.id, requireInteraction: true };
   try {
     const sw = await navigator.serviceWorker?.getRegistration();
     if (sw) await sw.showNotification(titre, options);
@@ -213,27 +215,23 @@ function updateViewToggleUI() {
   els.mapContainer.classList.toggle("hidden", state.view !== "map");
 }
 
+const FILTRES = {
+  all: { label: "Tous", test: () => true },
+  nouveau: { label: "Nouveaux", test: (r) => r.status === "nouveau" },
+  encours: { label: "En cours", test: estEnCours },
+  clos: { label: "Clôturés", test: estClos },
+};
+
 function getFilteredReports() {
-  return state.evenements.filter((r) => state.filter === "all" || r.status === state.filter);
+  return state.evenements.filter(FILTRES[state.filter].test);
 }
 
 function renderFilters() {
-  const counts = {
-    all: state.evenements.length,
-    nouveau: state.evenements.filter((r) => r.status === "nouveau").length,
-    encours: state.evenements.filter((r) => r.status === "encours").length,
-    traite: state.evenements.filter((r) => r.status === "traite").length,
-  };
-  const defs = [
-    { id: "all", label: "Tous" },
-    { id: "nouveau", label: "Nouveaux" },
-    { id: "encours", label: "En cours" },
-    { id: "traite", label: "Traités" },
-  ];
+  const defs = Object.entries(FILTRES).map(([id, f]) => ({ id, label: f.label, n: state.evenements.filter(f.test).length }));
   els.filters.innerHTML = defs
     .map(
       (f) =>
-        `<button class="filter-btn ${f.id === state.filter ? "active" : ""}" data-filter="${f.id}">${f.label} · ${counts[f.id]}</button>`
+        `<button class="filter-btn ${f.id === state.filter ? "active" : ""}" data-filter="${f.id}">${f.label} · ${f.n}</button>`
     )
     .join("");
   els.filters.querySelectorAll(".filter-btn").forEach((btn) => {

@@ -2,6 +2,8 @@
 // Sapeurs-Pompiers). Coordonnées issues d'OpenStreetMap (données ouvertes,
 // © contributeurs OpenStreetMap, licence ODbL) : requête Overpass sur
 // amenity=fire_station dans le périmètre du Sénégal.
+// Les villes de sn-18 à sn-23, absentes d'OpenStreetMap, sont déduites des
+// coordonnées. Noms et positions restent à valider par la BNSP.
 export const CASERNES = [
   { id: "sn-1", name: "Caserne Sapeurs Pompiers (BNSP, Direction)", lat: 14.6833898, lng: -17.4396038 },
   { id: "sn-2", name: "Caserne Sapeurs-Pompiers, Dakar Plateau", lat: 14.7262067, lng: -17.4397137 },
@@ -20,12 +22,12 @@ export const CASERNES = [
   { id: "sn-15", name: "Camp Sapeurs-Pompiers de Tambacounda", lat: 13.7753497, lng: -13.6814149 },
   { id: "sn-16", name: "Caserne de Linguère", lat: 15.3978484, lng: -15.1231737 },
   { id: "sn-17", name: "Caserne de Cap Skirring", lat: 12.3802317, lng: -16.7309413 },
-  { id: "sn-18", name: "Administration Sapeurs-Pompiers", lat: 14.1386308, lng: -16.0746903 },
-  { id: "sn-19", name: "Caserne de sapeurs-pompiers", lat: 14.3475192, lng: -16.4051338 },
-  { id: "sn-20", name: "Caserne de sapeurs-pompiers", lat: 15.1112934, lng: -16.6392385 },
-  { id: "sn-21", name: "Caserne de sapeurs-pompiers", lat: 15.4843051, lng: -16.3370802 },
-  { id: "sn-22", name: "Caserne de sapeurs-pompiers", lat: 15.6192722, lng: -16.2110369 },
-  { id: "sn-23", name: "Caserne de sapeurs-pompiers", lat: 14.9621322, lng: -16.8049045 },
+  { id: "sn-18", name: "Sapeurs-Pompiers, Kaolack", lat: 14.1386308, lng: -16.0746903 },
+  { id: "sn-19", name: "Caserne de sapeurs-pompiers, Fatick", lat: 14.3475192, lng: -16.4051338 },
+  { id: "sn-20", name: "Caserne de sapeurs-pompiers, Mékhé", lat: 15.1112934, lng: -16.6392385 },
+  { id: "sn-21", name: "Caserne de sapeurs-pompiers, Guéoul", lat: 15.4843051, lng: -16.3370802 },
+  { id: "sn-22", name: "Caserne de sapeurs-pompiers, Louga", lat: 15.6192722, lng: -16.2110369 },
+  { id: "sn-23", name: "Caserne de sapeurs-pompiers, Tivaouane", lat: 14.9621322, lng: -16.8049045 },
 ];
 
 // Retourne la caserne la plus proche d'un point donné, avec la distance en km.
@@ -50,4 +52,17 @@ export function distanceKm(lat1, lng1, lat2, lng2) {
     Math.sin(dLat / 2) ** 2 +
     Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// Toutes les casernes, de la plus proche à la plus éloignée (à vol d'oiseau).
+export function casernesParDistance(lat, lng) {
+  return CASERNES.map((c) => ({ ...c, km: distanceKm(lat, lng, c.lat, c.lng) })).sort((a, b) => a.km - b.km);
+}
+
+// Caserne affectée par les pompiers, sinon la plus proche.
+export function caserneDe(r) {
+  const affectee = CASERNES.find((c) => c.id === r.caserne);
+  if (affectee) return { caserne: affectee, affectee: true };
+  const proche = Number.isFinite(r.lat) && Number.isFinite(r.lng) ? nearestCaserne(r.lat, r.lng) : null;
+  return proche ? { caserne: proche.caserne, affectee: false } : null;
 }

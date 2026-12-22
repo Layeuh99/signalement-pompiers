@@ -9,6 +9,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { auth } from "./auth.js";
+import { STATUTS, normaliser } from "./constants.js";
 
 const REPORTS_COLLECTION = "reports";
 // Copie publique et minimale (statut et heure) qui permet au témoin de suivre
@@ -37,7 +38,7 @@ export function subscribeToReports(onChange, onError) {
   return onSnapshot(
     q,
     (snapshot) => {
-      onChange(snapshot.docs.map((d) => ({ ...d.data({ serverTimestamps: "estimate" }), id: d.id })));
+      onChange(snapshot.docs.map((d) => normaliser({ ...d.data({ serverTimestamps: "estimate" }), id: d.id })));
     },
     (error) => {
       console.error(error);
@@ -49,17 +50,26 @@ export function subscribeToReports(onChange, onError) {
 const signature = () => ({ updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp() });
 
 // Change le statut d'un signalement et de ceux qui lui sont rattachés. L'heure
-// du premier passage à "en cours" et à "traité" sert à calculer les délais.
+// du premier passage à chaque statut sert à calculer les délais.
 export async function updateReportStatus(report, status) {
   const batch = writeBatch(db);
   [report, ...(report.membres || [])].forEach((r) => {
     const champs = { status, ...signature() };
-    if (status === "encours" && !r.encoursLe) champs.encoursLe = serverTimestamp();
-    if (status === "traite" && !r.traiteLe) champs.traiteLe = serverTimestamp();
+    const { champ } = STATUTS[status];
+    if (champ && !r[champ]) champs[champ] = serverTimestamp();
     batch.update(doc(db, REPORTS_COLLECTION, r.id), champs);
     batch.set(doc(db, SUIVI_COLLECTION, r.id), { status, updatedAt: serverTimestamp() });
   });
   await batch.commit();
+}
+
+// Enregistre la caserne affectée et les observations. Affecter une caserne à un
+// nouveau signalement le fait passer au statut "Affecté".
+export async function enregistrerFiche(report, { caserne, observations }) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, REPORTS_COLLECTION, report.id), { caserne, observations, ...signature() });
+  await batch.commit();
+  if (caserne && report.status === "nouveau") await updateReportStatus(report, "affecte");
 }
 
 // Rattache un signalement (et ses propres rattachés) à un signalement

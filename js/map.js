@@ -1,7 +1,7 @@
-import { TYPES } from "./constants.js";
+import { TYPES, DANGERS, dangerDe } from "./constants.js";
 import { bindReportActions } from "./actions.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
-import { CASERNES, nearestCaserne } from "./casernes.js";
+import { CASERNES, caserneDe } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 import { escapeHtml } from "./utils.js";
 
@@ -86,10 +86,8 @@ function addLegendControl(map) {
         <i data-lucide="list-tree"></i> Légende
       </button>
       <div class="map-legend-body">
-        <div class="map-legend-title">Gravité</div>
-        <div class="map-legend-row"><span class="map-legend-swatch" style="background:#D62828"></span> Grave</div>
-        <div class="map-legend-row"><span class="map-legend-swatch" style="background:#F4A300"></span> Moyenne</div>
-        <div class="map-legend-row"><span class="map-legend-swatch" style="background:#4A4E54"></span> Légère</div>
+        <div class="map-legend-title">Personnes en danger</div>
+        ${DANGERS.map((d) => `<div class="map-legend-row"><span class="map-legend-swatch" style="background:${d.color}"></span> ${d.label}</div>`).join("")}
         <div class="map-legend-title">Type d'urgence</div>
         ${TYPES.map((t) => `<div class="map-legend-row"><i data-lucide="${t.icon}"></i> ${t.label}</div>`).join("")}
         <div class="map-legend-title">Autres éléments</div>
@@ -182,15 +180,11 @@ function renderCasernes() {
   });
 }
 
-function graviteColor(gravite) {
-  return gravite === "grave" ? "#D62828" : gravite === "moyenne" ? "#F4A300" : "#4A4E54";
-}
-
 function buildIcon(r) {
   const typeInfo = TYPES.find((t) => t.id === r.type) || TYPES[TYPES.length - 1];
   return L.divIcon({
     className: "map-marker",
-    html: `<span class="map-marker-pin" style="background:${graviteColor(r.gravite)}"><span><i data-lucide="${typeInfo.icon}"></i></span></span>`,
+    html: `<span class="map-marker-pin" style="background:${dangerDe(r).color}"><span><i data-lucide="${typeInfo.icon}"></i></span></span>`,
     iconSize: [32, 32],
     iconAnchor: [16, 32],
     popupAnchor: [0, -28],
@@ -218,7 +212,7 @@ export function renderMarkers(map, reports) {
     marker.on("popupopen", (e) => {
       const popupEl = e.popup.getElement();
       bindReportActions(popupEl, (id) => reports.find((x) => x.id === id), () => map.closePopup());
-      const near = nearestCaserne(r.lat, r.lng);
+      const near = caserneDe(r);
       if (near) drawRoute(map, near.caserne, r);
       updateCaserneDistance(popupEl, r);
       popupEl.querySelectorAll(".report-itineraire").forEach((btn) => {

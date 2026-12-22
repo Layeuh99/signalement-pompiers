@@ -1,5 +1,6 @@
 // Boutons d'une fiche de signalement, communs à la liste et à la carte.
 import { updateReportStatus, deleteReport, groupReports, ungroupReports } from "./reports.js";
+import { ouvrirFiche } from "./fiche.js";
 import { showToast } from "./utils.js";
 
 async function tenter(action, echec, succes) {
@@ -20,6 +21,10 @@ export function bindReportActions(root, trouver, apresSuppression) {
   surClic(".status-btn", (b) => {
     const r = trouver(b.dataset.id);
     if (r) tenter(() => updateReportStatus(r, b.dataset.status), "Le statut n'a pas été modifié.");
+  });
+  surClic(".report-fiche", (b) => {
+    const r = trouver(b.dataset.reportId);
+    if (r) ouvrirFiche(r);
   });
   surClic(".report-group", (b) => {
     const r = trouver(b.dataset.reportId);

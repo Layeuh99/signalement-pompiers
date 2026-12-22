@@ -1,10 +1,10 @@
-import { TYPES, GRAVITES, MODE_DEMO } from "./constants.js";
+import { TYPES, DANGERS, STATUTS, MODE_DEMO } from "./constants.js";
 import { resizeImage, showToast } from "./utils.js";
 import { addReport, subscribeToSuivi } from "./reports.js";
 
 const state = {
   type: null,
-  gravite: null,
+  danger: null,
   photo: null,
   coords: null,
   geoStatus: "loading", // loading | ok | error
@@ -33,7 +33,9 @@ export function initCitoyenView() {
   els.geoMapWrap = document.getElementById("geo-map-wrap");
   document.getElementById("demo-note").classList.toggle("hidden", !MODE_DEMO);
   els.typeGrid = document.getElementById("type-grid");
-  els.graviteRow = document.getElementById("gravite-row");
+  els.dangerRow = document.getElementById("danger-row");
+  els.repere = document.getElementById("repere");
+  els.sendHelp = document.getElementById("send-help");
   els.description = document.getElementById("description");
   els.nomTemoin = document.getElementById("nom-temoin");
   els.telephone = document.getElementById("telephone");
@@ -49,9 +51,11 @@ export function initCitoyenView() {
   els.newReportBtn = document.getElementById("new-report-btn");
 
   renderTypes();
-  renderGravites();
+  renderDangers();
   bindEvents();
-  if (!reprendreSuivi()) acquireLocation();
+  const id = suiviEnCours();
+  if (id) showSuccess(id);
+  else acquireLocation();
 }
 
 function renderTypes() {
@@ -78,15 +82,13 @@ function updateTypeUI() {
   });
 }
 
-function renderGravites() {
-  els.graviteRow.innerHTML = GRAVITES.map(
-    (g) => `<button class="gravite-btn" data-gravite="${g.id}">${g.label}</button>`
-  ).join("");
-  els.graviteRow.querySelectorAll(".gravite-btn").forEach((btn) => {
+function renderDangers() {
+  els.dangerRow.innerHTML = DANGERS.map((d) => `<button type="button" class="gravite-btn" data-danger="${d.id}">${d.label}</button>`).join("");
+  els.dangerRow.querySelectorAll(".gravite-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.gravite = btn.dataset.gravite;
-      els.graviteRow.querySelectorAll(".gravite-btn").forEach((b) => {
-        b.classList.toggle("selected", b.dataset.gravite === state.gravite);
+      state.danger = btn.dataset.danger;
+      els.dangerRow.querySelectorAll(".gravite-btn").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.danger === state.danger);
       });
       updateSendState();
     });
@@ -96,6 +98,8 @@ function renderGravites() {
 function bindEvents() {
   els.geoRetry.addEventListener("click", acquireLocation);
   els.geoManual.addEventListener("click", openGeoMap);
+  els.telephone.addEventListener("input", updateSendState);
+  updateSendState();
 
   els.photoBtn.addEventListener("click", () => els.photoInput.click());
   els.photoInput.addEventListener("change", async (e) => {
@@ -211,14 +215,23 @@ function updateGeoUI() {
   }
 }
 
+function champsManquants() {
+  const manque = [];
+  if (!state.type) manque.push("ce qui se passe");
+  if (!state.danger) manque.push("les personnes en danger");
+  if (state.geoStatus !== "ok") manque.push("la position");
+  if (els.telephone.value.replace(/\D/g, "").length < 7) manque.push("votre téléphone");
+  return manque;
+}
+
 function updateSendState() {
-  const canSend = state.type && state.gravite && state.geoStatus === "ok" && !state.sending;
-  els.sendBtn.disabled = !canSend;
+  const manque = champsManquants();
+  els.sendBtn.disabled = manque.length > 0 || state.sending;
+  els.sendHelp.textContent = manque.length ? `Il manque : ${manque.join(", ")}.` : "";
 }
 
 async function handleSubmit() {
-  const canSend = state.type && state.gravite && state.geoStatus === "ok" && !state.sending;
-  if (!canSend) return;
+  if (champsManquants().length || state.sending) return;
 
   state.sending = true;
   els.sendBtn.innerHTML = '<i data-lucide="loader-circle" class="spin"></i> Envoi en cours…';
@@ -228,7 +241,8 @@ async function handleSubmit() {
     // Un second appui attend le même envoi, pour ne pas créer de doublon.
     pending ??= addReport({
       type: state.type,
-      gravite: state.gravite,
+      danger: state.danger,
+      repere: els.repere.value.trim(),
       description: els.description.value.trim(),
       nomTemoin: els.nomTemoin.value.trim(),
       telephone: els.telephone.value.trim(),
@@ -262,22 +276,20 @@ async function handleSubmit() {
 
 // Le témoin retrouve le suivi de son dernier signalement s'il rouvre la page
 // dans les 24 heures.
-function reprendreSuivi() {
+export function suiviEnCours() {
   try {
     const { id, le } = JSON.parse(localStorage.getItem(SUIVI_KEY)) || {};
-    if (!id || Date.now() - le > SUIVI_DUREE_MS) return false;
-    showSuccess(id);
-    return true;
+    return id && Date.now() - le <= SUIVI_DUREE_MS ? id : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 function afficherEtape(status) {
-  const etapes = ["nouveau", "encours", "traite"];
-  const rang = etapes.indexOf(status);
-  document.querySelectorAll("#suivi li").forEach((li) => {
-    const i = etapes.indexOf(li.dataset.etape);
+  const rang = STATUTS[status]?.suivi ?? 0;
+  document.querySelectorAll("#suivi li").forEach((li, i) => {
+    // Signalement clos : l'équipe n'est pas forcément venue, on ne l'affirme pas.
+    li.classList.toggle("hidden", rang === 4 && (i === 2 || i === 3));
     li.classList.toggle("fait", i <= rang);
     li.classList.toggle("actuel", i === rang);
   });
@@ -313,10 +325,11 @@ function resetForm() {
   state.coords = null;
   els.geoMapWrap.classList.add("hidden");
   state.type = null;
-  state.gravite = null;
+  state.danger = null;
   state.photo = null;
   state.sending = false;
 
+  els.repere.value = "";
   els.description.value = "";
   els.nomTemoin.value = "";
   els.telephone.value = "";
@@ -324,7 +337,7 @@ function resetForm() {
   els.photoPreviewWrap.classList.add("hidden");
   els.photoBtn.classList.remove("hidden");
   updateTypeUI();
-  els.graviteRow.querySelectorAll(".gravite-btn").forEach((b) => b.classList.remove("selected"));
+  els.dangerRow.querySelectorAll(".gravite-btn").forEach((b) => b.classList.remove("selected"));
 
   els.citoyenSuccess.classList.add("hidden");
   els.citoyenForm.classList.remove("hidden");

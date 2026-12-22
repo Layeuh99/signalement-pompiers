@@ -10,21 +10,27 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/pompiers/$(request.auth.uid));
     }
 
+    // 'encours' et 'traite' : anciens statuts, encore présents sur de vieux signalements.
+    function statutValide(s) {
+      return s in ['nouveau', 'affecte', 'enroute', 'surplace', 'cloture', 'faux', 'encours', 'traite'];
+    }
+
     function signalementValide() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['type', 'gravite', 'description', 'nomTemoin', 'telephone',
+      return d.keys().hasOnly(['type', 'danger', 'repere', 'description', 'nomTemoin', 'telephone',
             'lat', 'lng', 'precision', 'positionManuelle', 'photo', 'status',
             'createdAt', 'clientTimestamp'])
-        && d.type in ['accident', 'incendie', 'noyade', 'malaise', 'autre']
-        && d.gravite in ['legere', 'moyenne', 'grave']
+        && d.type in ['incendie', 'accident', 'malaise', 'inondation', 'effondrement', 'gaz', 'noyade', 'autre']
+        && d.danger in ['oui', 'non', 'nsp']
+        && d.repere is string && d.repere.size() <= 200
         && d.status == 'nouveau'
         && d.description is string && d.description.size() <= 2000
         && d.nomTemoin is string && d.nomTemoin.size() <= 100
-        && d.telephone is string && d.telephone.size() <= 30
+        && d.telephone is string && d.telephone.size() >= 7 && d.telephone.size() <= 30
         && d.lat is number && d.lat >= 12 && d.lat <= 17
         && d.lng is number && d.lng >= -18 && d.lng <= -11
         && d.precision is number
-        && d.get('positionManuelle', false) is bool
+        && d.positionManuelle is bool
         && (d.photo == null || (d.photo is string && d.photo.size() < 900000
             && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
         && d.createdAt == request.time
@@ -44,10 +50,14 @@ service cloud.firestore {
       // Un pompier change le statut, jamais le contenu du signalement.
       allow update: if estPompier()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'groupe', 'encoursLe', 'traiteLe', 'updatedBy', 'updatedAt'])
-        && heureServeur('encoursLe') && heureServeur('traiteLe')
+             .hasOnly(['status', 'groupe', 'caserne', 'observations', 'affecteLe', 'enrouteLe',
+                       'surplaceLe', 'clotureLe', 'updatedBy', 'updatedAt'])
+        && heureServeur('affecteLe') && heureServeur('enrouteLe')
+        && heureServeur('surplaceLe') && heureServeur('clotureLe')
+        && request.resource.data.get('caserne', '') is string && request.resource.data.get('caserne', '').size() <= 40
+        && request.resource.data.get('observations', '') is string && request.resource.data.get('observations', '').size() <= 2000
         && request.resource.data.get('groupe', '') is string
-        && request.resource.data.status in ['nouveau', 'encours', 'traite']
+        && statutValide(request.resource.data.status)
         && request.resource.data.updatedBy == request.auth.token.email
         && request.resource.data.updatedAt == request.time;
     }
@@ -58,7 +68,7 @@ service cloud.firestore {
       function suiviValide() {
         let d = request.resource.data;
         return d.keys().hasOnly(['status', 'updatedAt'])
-          && d.status in ['nouveau', 'encours', 'traite']
+          && statutValide(d.status)
           && d.updatedAt == request.time;
       }
       allow get: if true;

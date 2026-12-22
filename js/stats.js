@@ -1,6 +1,6 @@
 // Statistiques du poste de commandement et export pour un SIG.
-import { TYPES, GRAVITES, STATUTS } from "./constants.js";
-import { nearestCaserne } from "./casernes.js";
+import { TYPES, STATUTS, dangerDe } from "./constants.js";
+import { caserneDe } from "./casernes.js";
 import { escapeHtml } from "./utils.js";
 import { heure } from "./groupes.js";
 
@@ -9,6 +9,12 @@ let jours = 30;
 
 const minutes = (a, b) => (a?.toMillis && b ? (a.toMillis() - b) / 60000 : null);
 const libelle = (liste, id) => liste.find((x) => x.id === id)?.label || "";
+
+// Premier passage à un statut d'intervention, même si "Affecté" a été sauté.
+function delaiPrise(r) {
+  const d = [r.affecteLe, r.enrouteLe, r.surplaceLe].map((t) => minutes(t, heure(r))).filter((x) => x !== null);
+  return d.length ? Math.min(...d) : null;
+}
 
 export function mediane(valeurs) {
   const v = valeurs.filter((x) => Number.isFinite(x) && x >= 0).sort((a, b) => a - b);
@@ -43,7 +49,8 @@ const compter = (liste, cle) =>
 // evenements : signalements principaux ; tous : signalements reçus.
 export function renderStats(el, evenements, tous) {
   const debut = jours ? Date.now() - jours * 864e5 : 0;
-  const ev = evenements.filter((r) => heure(r) >= debut);
+  const periode = evenements.filter((r) => heure(r) >= debut);
+  const ev = periode.filter((r) => r.status !== "faux");
   const recus = tous.filter((r) => heure(r) >= debut);
 
   el.innerHTML = `
@@ -51,17 +58,18 @@ export function renderStats(el, evenements, tous) {
     <div class="stat-cles">
       <div><b>${ev.length}</b> événements</div>
       <div><b>${recus.length}</b> signalements reçus</div>
-      <div><b>${duree(mediane(ev.map((r) => minutes(r.encoursLe, heure(r)))))}</b> avant prise en charge (médiane)</div>
-      <div><b>${duree(mediane(ev.map((r) => minutes(r.traiteLe, heure(r)))))}</b> jusqu'à la fin (médiane)</div>
+      <div><b>${periode.length - ev.length}</b> fausses alertes</div>
+      <div><b>${duree(mediane(ev.map((r) => delaiPrise(r))))}</b> avant prise en charge (médiane)</div>
+      <div><b>${duree(mediane(ev.map((r) => minutes(r.surplaceLe, heure(r)))))}</b> avant arrivée sur place (médiane)</div>
     </div>
     <div class="stat-grille">
       ${barres("Par type", compter(ev, (r) => libelle(TYPES, r.type)))}
-      ${barres("Par gravité", compter(ev, (r) => libelle(GRAVITES, r.gravite)))}
-      ${barres("Par caserne la plus proche", compter(ev, (r) => nearestCaserne(r.lat, r.lng)?.caserne.name))}
+      ${barres("Personnes en danger", compter(ev, (r) => dangerDe(r).label))}
+      ${barres("Par caserne (affectée, sinon la plus proche)", compter(ev, (r) => caserneDe(r)?.caserne.name))}
       ${barres("Par tranche horaire", compter(ev, (r) => tranche(heure(r))))}
     </div>
     <div class="stat-export">
-      <p>Export des événements de la période, sans nom, téléphone, description ni photo. Le GeoJSON s'ouvre directement dans QGIS (WGS 84).</p>
+      <p>Export des événements de la période, fausses alertes comprises, sans nom, téléphone, repère, texte ni photo. Le GeoJSON s'ouvre directement dans QGIS (WGS 84).</p>
       <button type="button" class="outline-btn" data-export="geojson">Exporter en GeoJSON</button>
       <button type="button" class="outline-btn" data-export="csv">Exporter en CSV</button>
     </div>`;
@@ -72,7 +80,7 @@ export function renderStats(el, evenements, tous) {
       renderStats(el, evenements, tous);
     })
   );
-  el.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", () => exporter(ev, b.dataset.export)));
+  el.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", () => exporter(periode, b.dataset.export)));
 }
 
 function tranche(ts) {
@@ -85,15 +93,17 @@ export function attributs(r) {
   return {
     id: r.id,
     type: libelle(TYPES, r.type),
-    gravite: libelle(GRAVITES, r.gravite),
+    personnes_en_danger: dangerDe(r).label,
     statut: STATUTS[r.status]?.label || "",
     date: new Date(heure(r)).toISOString(),
     nb_signalements: 1 + (r.membres?.length || 0),
     precision_m: r.precision ?? null,
     position_manuelle: !!r.positionManuelle,
-    caserne_proche: nearestCaserne(r.lat, r.lng)?.caserne.name || "",
-    delai_prise_en_charge_min: arrondi(minutes(r.encoursLe, heure(r))),
-    delai_fin_min: arrondi(minutes(r.traiteLe, heure(r))),
+    caserne: caserneDe(r)?.caserne.name || "",
+    caserne_affectee: !!caserneDe(r)?.affectee,
+    delai_prise_en_charge_min: arrondi(delaiPrise(r)),
+    delai_arrivee_min: arrondi(minutes(r.surplaceLe, heure(r))),
+    delai_cloture_min: arrondi(minutes(r.clotureLe, heure(r))),
   };
 }
 
