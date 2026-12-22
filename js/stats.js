@@ -25,7 +25,7 @@ export function mediane(valeurs) {
 
 function duree(min) {
   if (min === null) return "Pas encore mesuré";
-  if (min < 1) return "moins de 1 min";
+  if (min < 1) return "< 1 min";
   return min < 90 ? `${Math.round(min)} min` : `${(min / 60).toFixed(1).replace(".", ",")} h`;
 }
 
@@ -76,9 +76,9 @@ const carte = (id, titre, contenu = "", classe = "") =>
 const SQUELETTE = `
   <div class="stat-periodes" id="tb-periodes">${PERIODES.map(([j, nom]) => `<button type="button" class="filter-btn" data-jours="${j}">${nom}</button>`).join("")}</div>
   <div class="tb-cles">
-    <div class="tb-principal"><b id="k-ev">0</b><span>événements</span><small id="k-recus"></small></div>
-    <div><b id="k-ouverts">0</b><span>encore ouverts</span></div>
-    <div><b id="k-faux">0</b><span>fausses alertes</span></div>
+    <div class="tb-principal"><b id="k-ev">0</b><span id="l-ev">événements</span><small id="k-recus"></small></div>
+    <div><b id="k-ouverts">0</b><span>à traiter ou en cours</span></div>
+    <div><b id="k-faux">0</b><span id="l-faux">fausses alertes</span></div>
     <div><b id="k-prise">0</b><span>avant prise en charge</span><small>délai médian</small></div>
     <div><b id="k-arrivee">0</b><span>avant arrivée sur place</span><small>délai médian</small></div>
   </div>
@@ -154,7 +154,10 @@ function actualiser(el) {
   $("k-recus").textContent = `${recus.length} signalement${recus.length > 1 ? "s" : ""} reçu${recus.length > 1 ? "s" : ""}`;
   defiler($("k-ouverts"), ouverts.length);
   $("k-ouverts").parentElement.classList.toggle("vif", ouverts.some((r) => r.status === "nouveau"));
-  defiler($("k-faux"), periode.length - ev.length);
+  const faux = periode.length - ev.length;
+  defiler($("k-faux"), faux);
+  $("l-ev").textContent = ev.length > 1 ? "événements" : "événement";
+  $("l-faux").textContent = faux > 1 ? "fausses alertes" : "fausse alerte";
   [["k-prise", mediane(ev.map((r) => delaiPrise(r)))], ["k-arrivee", mediane(ev.map((r) => minutes(r.surplaceLe, heure(r))))]].forEach(([id, v]) => {
     $(id).classList.toggle("texte", v === null);
     defiler($(id), v, duree);
