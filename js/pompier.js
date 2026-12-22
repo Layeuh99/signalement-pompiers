@@ -407,7 +407,7 @@ function renderList() {
 // sur demande, pour ménager la connexion des équipes.
 function piedDeListe() {
   return state.fenetre
-    ? `<div class="liste-pied">Signalements des ${state.fenetre} derniers jours. <button type="button" class="link-btn" id="plus-ancien">${state.fenetre < 90 ? "Voir les 90 derniers jours" : "Tout voir"}</button></div>`
+    ? `<div class="liste-pied">Signalements des ${state.fenetre} derniers jours, et toutes les alertes encore ouvertes. <button type="button" class="link-btn" id="plus-ancien">${state.fenetre < 90 ? "Voir les 90 derniers jours" : "Tout voir"}</button></div>`
     : "";
 }
 

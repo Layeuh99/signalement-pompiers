@@ -43,22 +43,43 @@ export function subscribeToSuivi(id, onChange, onError) {
   return onSnapshot(doc(db, SUIVI_COLLECTION, id), (s) => onChange(s.exists() ? s.data() : null), onError);
 }
 
-// S'abonne au flux de signalements en temps réel, triés du plus récent au plus ancien.
+// Statuts d'une alerte encore ouverte ("encours" : ancien nom de "affecte").
+const OUVERTS = ["nouveau", "affecte", "enroute", "surplace", "encours"];
+
+// Écoute en temps réel les signalements récents et toutes les alertes encore
+// ouvertes, même anciennes, du plus récent au plus ancien.
 // jours : ancienneté maximale, 0 pour tout recevoir.
 // Retourne une fonction "unsubscribe" à appeler pour arrêter l'écoute.
 export function subscribeToReports(jours, onChange, onError) {
-  const depuis = jours ? [where("createdAt", ">=", Timestamp.fromMillis(Date.now() - jours * 864e5))] : [];
-  const q = query(collection(db, REPORTS_COLLECTION), ...depuis, orderBy("createdAt", "desc"));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      onChange(snapshot.docs.map((d) => normaliser({ ...d.data({ serverTimestamps: "estimate" }), id: d.id })));
-    },
-    (error) => {
-      console.error(error);
-      onError?.(error);
-    }
+  const base = collection(db, REPORTS_COLLECTION);
+  const requetes = jours
+    ? [
+        query(base, where("createdAt", ">=", Timestamp.fromMillis(Date.now() - jours * 864e5)), orderBy("createdAt", "desc")),
+        query(base, where("status", "in", OUVERTS)),
+      ]
+    : [query(base, orderBy("createdAt", "desc"))];
+  const recus = requetes.map(() => null);
+  let arrets = [];
+  const arreter = () => arrets.forEach((f) => f());
+  arrets = requetes.map((q, i) =>
+    onSnapshot(
+      q,
+      (snapshot) => {
+        recus[i] = snapshot.docs.map((d) => normaliser({ ...d.data({ serverTimestamps: "estimate" }), id: d.id }));
+        if (recus.includes(null)) return;
+        // Une alerte récente et ouverte arrive par les deux requêtes. La première
+        // liste passe en dernier : c'est elle qui l'emporte.
+        const parId = new Map([...recus].reverse().flat().map((r) => [r.id, r]));
+        onChange([...parId.values()].sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)));
+      },
+      (error) => {
+        console.error(error);
+        arreter();
+        onError?.(error);
+      }
+    )
   );
+  return arreter;
 }
 
 const signature = () => ({ updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp() });

@@ -377,7 +377,7 @@ function fichesCasernes(el, ev) {
   // En haut, les casernes qui ont des personnes en danger en ce moment.
   liste.sort((a, b) => b.graves - a.graves || b.ouverts.length - a.ouverts.length || b.l.length - a.l.length);
   $("c-resume").textContent = liste.length
-    ? `${liste.length} caserne${liste.length > 1 ? "s" : ""} concernée${liste.length > 1 ? "s" : ""} sur ${CASERNES.length}. Un événement compte pour la caserne affectée, sinon pour la plus proche. « Avec danger » compte les alertes ouvertes. Le délai médian va jusqu’à la prise en charge.`
+    ? `${liste.length} caserne${liste.length > 1 ? "s" : ""} concernée${liste.length > 1 ? "s" : ""} sur ${CASERNES.length}. Un événement compte pour la caserne affectée, sinon pour la plus proche. « Avec danger » compte les alertes ouvertes de la période. Le délai médian va jusqu’à la prise en charge.`
     : "Aucun événement sur cette période.";
   el.innerHTML = liste
     .map(({ c, l, ouverts, graves }, i) => {

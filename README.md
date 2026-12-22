@@ -205,6 +205,7 @@ réellement le poste de commandement.
   `js/stats.js`. Toutes les animations s'arrêtent si l'appareil demande moins de
   mouvement.
 - **Période chargée** : 30 jours au départ, puis 90 jours ou tout, à la demande.
+  Les alertes encore ouvertes sont toujours chargées, même plus anciennes.
 
 Après toute modification de la liste des fichiers, mettre à jour `sw.js`.
 
