@@ -1,12 +1,22 @@
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import {
   getAuth,
+  initializeAuth,
+  inMemoryPersistence,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  deleteUser,
+  sendPasswordResetEmail,
+  reauthenticateWithCredential,
+  updatePassword,
+  EmailAuthProvider,
   onAuthStateChanged,
   signOut,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 import { app } from "./firebase-config.js";
 
 export const auth = getAuth(app);
+auth.languageCode = "fr"; // langue des mails envoyés par Firebase
 
 export function login(email, password) {
   return signInWithEmailAndPassword(auth, email, password);
@@ -20,4 +30,43 @@ export function logout() {
 // connexion/déconnexion. user vaut null si personne n'est connecté.
 export function onAuthChange(callback) {
   return onAuthStateChanged(auth, callback);
+}
+
+// Envoie le lien qui permet de choisir un mot de passe. Il sert à l'invitation
+// comme au mot de passe oublié, et n'est valable qu'une heure.
+export async function envoyerLienMotDePasse(email) {
+  try {
+    await sendPasswordResetEmail(auth, email, { url: `${location.origin}${location.pathname}#pompiers` });
+  } catch (err) {
+    // Domaine absent de la liste Firebase : le lien marche, sans retour au site.
+    if (err?.code !== "auth/unauthorized-continue-uri") throw err;
+    await sendPasswordResetEmail(auth, email);
+  }
+}
+
+export async function changerMotDePasse(actuel, nouveau) {
+  const user = auth.currentUser;
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, actuel));
+  await updatePassword(user, nouveau);
+}
+
+// Crée le compte d'un collègue sans déconnecter l'administrateur, grâce à une
+// seconde connexion temporaire. Le mot de passe est aléatoire et n'est ni
+// affiché ni conservé : le pompier choisit le sien avec le lien reçu par mail.
+// Si inscrire(uid) échoue, le compte est supprimé pour pouvoir recommencer.
+export async function creerCompte(email, inscrire) {
+  const temporaire = initializeApp(app.options, `creation-${Date.now()}`);
+  try {
+    const authTemporaire = initializeAuth(temporaire, { persistence: inMemoryPersistence });
+    const hasard = Array.from(crypto.getRandomValues(new Uint8Array(24)), (o) => o.toString(16).padStart(2, "0")).join("");
+    const { user } = await createUserWithEmailAndPassword(authTemporaire, email, `Aa1!${hasard}`);
+    try {
+      await inscrire(user.uid);
+    } catch (err) {
+      await deleteUser(user).catch(() => {});
+      throw err;
+    }
+  } finally {
+    await deleteApp(temporaire);
+  }
 }

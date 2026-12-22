@@ -152,22 +152,25 @@ Cliquer sur une étape centre la carte sur ce point.
 
 ## Ajouter ou retirer un pompier
 
-Se créer un compte ne suffit pas pour lire les signalements : il faut aussi être
-inscrit dans la collection `pompiers`.
+Dans l'Espace pompiers, un administrateur ouvre **Équipe**, saisit le nom et
+l'adresse mail, puis envoie. L'application crée le compte avec un mot de passe
+aléatoire que personne ne voit, l'inscrit dans la collection `pompiers`, et
+Firebase envoie un mail avec un lien pour choisir son mot de passe. Le lien est
+valable une heure ; ensuite, « Renvoyer le mail » ou « Mot de passe oublié ? ».
 
-1. Console Firebase, **Authentication > Users** : créer le compte (email et mot de
-   passe), puis copier son **UID**.
-2. **Firestore Database > Données** : dans la collection `pompiers`, créer un
-   document dont l'identifiant est cet UID, avec un champ `nom`.
-3. Pour retirer un accès, supprimer ce document et désactiver le compte.
+- **Retirer l'accès** bloque le compte aussitôt. On peut le réactiver.
+- **Mon compte** permet à chacun de changer son mot de passe.
+- Champs d'une fiche : `nom`, `email`, `role` (`pompier` ou `admin`), `actif`,
+  `creeLe`, `creePar`, `derniereConnexion`.
+- Le rôle `admin` ne se donne que dans la console Firebase, en modifiant la fiche.
+- Les mails partent en français avec le texte par défaut de Firebase, qui refuse
+  pour l'instant sa modification sur ce projet. Le bouton « Prévenir par WhatsApp »
+  prépare un message d'explication.
+- Le domaine du site doit figurer dans **Authentication > Paramètres > Domaines
+  autorisés**.
 
-**Ordre de mise en ligne**
-
-1. Créer les documents `pompiers` des comptes existants, sinon ils perdent l'accès.
-2. Publier le contenu de `firestore.rules` dans **Firestore Database > Règles**.
-3. Fusionner la branche dans `main` pour mettre le site à jour, juste après.
-
-Faire les étapes 2 et 3 à la suite : le site et les règles doivent être de la même version.
+Publier `firestore.rules` avant de mettre le site à jour : le site et les règles
+doivent être de la même version.
 
 `MODE_DEMO`, dans `js/constants.js`, affiche au témoin que les signalements ne sont
 pas transmis à une caserne. Ne le passer à `false` que si une équipe surveille

@@ -3,11 +3,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Un pompier est un compte connecté dont l'identifiant (UID) existe dans la
-    // collection "pompiers". Se créer un compte ne donne donc aucun accès.
-    // L'administrateur ajoute et retire les membres dans la console Firebase.
+    // collection "pompiers", avec un accès non retiré (actif). Se créer un
+    // compte ne donne donc aucun accès.
+    function fichePompier() {
+      return get(/databases/$(database)/documents/pompiers/$(request.auth.uid)).data;
+    }
     function estPompier() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/pompiers/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/pompiers/$(request.auth.uid))
+        && fichePompier().get('actif', true) == true;
+    }
+    // Le rôle "admin" ne se donne que dans la console Firebase.
+    function estAdmin() {
+      return estPompier() && fichePompier().get('role', '') == 'admin';
     }
 
     // 'encours' et 'traite' : anciens statuts, encore présents sur de vieux signalements.
@@ -81,8 +89,31 @@ service cloud.firestore {
     }
 
     match /pompiers/{uid} {
-      allow get: if request.auth != null && request.auth.uid == uid;
-      allow list, write: if false;
+      function nomValide() {
+        return request.resource.data.nom is string
+          && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 100;
+      }
+      function champsModifies() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      allow get: if (request.auth != null && request.auth.uid == uid) || estAdmin();
+      allow list: if estAdmin();
+      // L'administrateur ajoute des pompiers, jamais d'autres administrateurs.
+      allow create: if estAdmin() && nomValide()
+        && request.resource.data.keys().hasOnly(['nom', 'email', 'role', 'actif', 'creeLe', 'creePar'])
+        && request.resource.data.email is string && request.resource.data.email.size() <= 200
+        && request.resource.data.role == 'pompier'
+        && request.resource.data.actif == true
+        && request.resource.data.creeLe == request.time
+        && request.resource.data.creePar == request.auth.token.email;
+      // Il retire ou réactive l'accès des autres, pas le sien. Chacun note
+      // seulement l'heure de sa propre connexion.
+      allow update: if (estAdmin() && request.auth.uid != uid && nomValide()
+          && champsModifies().hasOnly(['nom', 'actif']) && request.resource.data.actif is bool)
+        || (estPompier() && request.auth.uid == uid
+          && champsModifies().hasOnly(['derniereConnexion'])
+          && request.resource.data.derniereConnexion == request.time);
+      allow delete: if false;
     }
   }
 }

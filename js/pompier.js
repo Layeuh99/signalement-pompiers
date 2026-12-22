@@ -7,7 +7,8 @@ import { bindReportActions } from "./actions.js";
 import { organiser } from "./groupes.js";
 import { renderStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
-import { login, logout, onAuthChange } from "./auth.js";
+import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
+import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, messageErreur } from "./equipe.js";
 
 const state = {
   reports: [], // tous les signalements reçus
@@ -19,6 +20,7 @@ const state = {
 
 const els = {};
 let unsubscribe = null;
+let arreterProfil = null;
 let map = null;
 let knownIds = null; // signalements déjà vus ; null avant le premier chargement
 let audio = null;
@@ -44,6 +46,9 @@ export function initPompierView() {
   els.soundBtn = document.getElementById("sound-btn");
   els.soundBtn.addEventListener("click", toggleAlerts);
   initFiche();
+  initEquipe();
+  els.equipeBtn = document.getElementById("equipe-btn");
+  document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
   els.loginForm.addEventListener("submit", handleLogin);
   els.logoutBtn.addEventListener("click", () => logout());
 
@@ -54,23 +59,65 @@ export function initPompierView() {
     els.loginPanel.classList.toggle("hidden", !!user);
     els.dashboard.classList.toggle("hidden", !user);
 
-    if (user) {
-      initDashboard();
-    } else {
-      if (unsubscribe) {
-        unsubscribe();
-        unsubscribe = null;
+    arreterProfil?.();
+    arreterProfil = null;
+    if (!user) return fermerAcces();
+    arreterProfil = suivreProfil(
+      user.uid,
+      (profil) => {
+        els.equipeBtn.classList.toggle("hidden", !estAdmin(profil));
+        if (!estAdmin(profil)) fermerEquipe();
+        if (estActif(profil)) initDashboard();
+        else {
+          fermerAcces();
+          els.list.innerHTML = ACCES_REFUSE;
+        }
+      },
+      (err) => {
+        console.error(err);
+        setLiveStatus("error");
       }
-      state.reports = [];
-      state.evenements = [];
-      els.stats.innerHTML = "";
-      state.loading = true;
-      knownIds = null;
-      document.title = PAGE_TITLE;
-      els.list.innerHTML = "";
-      if (map) renderMarkers(map, []);
-    }
+    );
   });
+}
+
+const ACCES_REFUSE = `<div class="empty-row">Ce compte n'a pas accès à l'Espace pompiers. Adressez-vous à l'administrateur.</div>`;
+
+// Coupe l'écoute et efface les signalements affichés.
+function fermerAcces() {
+  unsubscribe?.();
+  unsubscribe = null;
+  fermerEquipe();
+  els.equipeBtn.classList.add("hidden");
+  state.reports = [];
+  state.evenements = [];
+  els.stats.innerHTML = "";
+  state.loading = true;
+  knownIds = null;
+  document.title = PAGE_TITLE;
+  els.list.innerHTML = "";
+  if (map) renderMarkers(map, []);
+}
+
+async function motDePasseOublie(e) {
+  const email = els.email.value.trim();
+  if (!els.email.checkValidity()) {
+    els.email.focus();
+    showToast("Saisissez d'abord votre adresse mail.");
+    return;
+  }
+  e.target.disabled = true;
+  try {
+    await envoyerLienMotDePasse(email);
+    // Même réponse si l'adresse est inconnue, pour ne pas révéler les comptes.
+    document.getElementById("oubli-info").textContent =
+      `Si ${email} correspond à un compte, un mail vient de partir. Regardez aussi dans les courriers indésirables. Le lien est valable une heure.`;
+  } catch (err) {
+    console.error(err);
+    showToast(messageErreur(err), "error");
+  } finally {
+    e.target.disabled = false;
+  }
 }
 
 async function handleLogin(e) {
@@ -81,9 +128,12 @@ async function handleLogin(e) {
   try {
     await login(els.email.value.trim(), els.password.value);
     els.password.value = "";
+    document.getElementById("oubli-info").textContent = "";
+    noterConnexion().catch(() => {}); // sans fiche, l'accès est refusé juste après
   } catch (err) {
     console.error(err);
-    showToast("Email ou mot de passe incorrect.", "error");
+    const inconnu = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(err?.code);
+    showToast(inconnu ? "Email ou mot de passe incorrect." : messageErreur(err), "error");
   } finally {
     els.loginBtn.disabled = false;
     els.loginBtn.innerHTML = '<i data-lucide="log-in"></i> Se connecter';
@@ -118,7 +168,7 @@ function initDashboard() {
         unsubscribe = null;
         setLiveStatus("error");
         if (error?.code === "permission-denied") {
-          els.list.innerHTML = `<div class="empty-row">Ce compte n'est pas autorisé. Demandez à l'administrateur de l'ajouter à la liste des pompiers.</div>`;
+          els.list.innerHTML = ACCES_REFUSE;
         }
         showToast(error?.code === "permission-denied" ? "Accès refusé pour ce compte." : "Connexion au serveur perdue. Rechargez la page.", "error");
       }

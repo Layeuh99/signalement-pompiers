@@ -1032,3 +1032,22 @@ body[data-vue="signaler"] { background: #B04035; }
   .enquete-titre, .enquete-intro, .question, .enquete-envoi { padding-left: 16px; padding-right: 16px; }
   #send-btn { width: 100%; }
 }
+
+/* ---------- Comptes et équipe ---------- */
+.oubli-btn { display: block; margin: 14px auto 0; min-height: 44px; font-size: 14px; }
+.oubli-info { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--green); }
+.oubli-info:empty { display: none; }
+.equipe > p { margin: 12px 0 0; }
+.equipe > .fiche-erreur:empty { display: none; }
+.fiche .oubli-info { color: var(--green); }
+.pompier-login input, .fiche input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-size: 16px; }
+.fiche .field { margin-bottom: 16px; }
+.fiche .field label { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--charcoal); margin-bottom: 6px; }
+.equipe-liste { list-style: none; margin: 24px 0; padding: 0; border-top: 1px solid var(--border); }
+.equipe-liste li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.equipe-liste li > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.equipe-liste li > div:first-child > span:not(.role-admin) { display: block; font-size: 13px; color: #5B5F66; }
+.equipe-liste .inactif b { color: #6A6E75; text-decoration: line-through; }
+.role-admin { padding: 2px 8px; border-radius: 999px; background: rgba(30,96,145,0.1); color: var(--blue); font-size: 12px; font-weight: 700; }
+.membre-actions { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; }
+.membre-actions .link-btn { min-height: 36px; line-height: 36px; padding: 0; font-size: 13px; }
