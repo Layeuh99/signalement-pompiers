@@ -194,7 +194,7 @@ function buildIcon(r) {
 // Affiche les signalements donnés sur la carte. Les boutons de statut et
 // d'itinéraire dans les popups utilisent le même comportement que ceux de
 // la liste.
-export function renderMarkers(map, reports) {
+export function renderMarkers(map, reports, admin = false) {
   markersLayer.clearLayers();
   markersById = new Map();
 
@@ -202,7 +202,7 @@ export function renderMarkers(map, reports) {
 
   withCoords.forEach((r) => {
     const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r) });
-    marker.bindPopup(renderReportCard(r), {
+    marker.bindPopup(() => renderReportCard(r, { admin }), {
       maxWidth: 300,
       minWidth: 260,
       maxHeight: 340,

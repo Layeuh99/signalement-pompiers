@@ -109,13 +109,15 @@ const SQUELETTE = `
   <div class="tb-bulle" id="tb-bulle" role="status"></div>`;
 
 let donnees = { evenements: [], tous: [] };
+let elargir = null; // demande une période plus longue que celle chargée
 let film = null;
 const $ = (id) => document.getElementById(id);
 
 // evenements : signalements principaux ; tous : signalements reçus. La page
 // n'est construite qu'une fois, puis mise à jour : les animations partent des
 // valeurs déjà affichées.
-export function renderStats(el, evenements, tous) {
+export function renderStats(el, evenements, tous, surElargir) {
+  elargir = surElargir;
   donnees = { evenements, tous };
   if (!$("tb-periodes")) {
     el.innerHTML = SQUELETTE;
@@ -125,6 +127,7 @@ export function renderStats(el, evenements, tous) {
       const b = e.target.closest("[data-jours]");
       if (!b) return;
       jours = Number(b.dataset.jours);
+      elargir?.(jours);
       actualiser(el);
     });
     el.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", () => exporter(selection().periode, b.dataset.export)));
@@ -133,6 +136,7 @@ export function renderStats(el, evenements, tous) {
     void el.offsetHeight;
   }
   actualiser(el);
+  elargir?.(jours);
 }
 
 function selection() {

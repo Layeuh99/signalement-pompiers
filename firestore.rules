@@ -23,10 +23,16 @@ service cloud.firestore {
       return s in ['nouveau', 'affecte', 'enroute', 'surplace', 'cloture', 'faux', 'encours', 'traite'];
     }
 
+    // Une photo est redessinée et compressée par le téléphone (JPEG, 900 ko au plus).
+    function photoValide(p) {
+      return p is string && p.size() < 900000
+        && p.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+    }
+
     function signalementValide() {
       let d = request.resource.data;
       return d.keys().hasOnly(['type', 'danger', 'repere', 'description', 'nomTemoin', 'telephone',
-            'lat', 'lng', 'precision', 'positionManuelle', 'photo', 'status',
+            'lat', 'lng', 'precision', 'positionManuelle', 'photo', 'avecPhoto', 'status',
             'createdAt', 'clientTimestamp'])
         && d.type in ['incendie', 'accident', 'malaise', 'inondation', 'effondrement', 'gaz', 'noyade', 'autre']
         && d.danger in ['oui', 'non', 'nsp']
@@ -39,8 +45,8 @@ service cloud.firestore {
         && d.lng is number && d.lng >= -18 && d.lng <= -11
         && d.precision is number
         && d.positionManuelle is bool
-        && (d.photo == null || (d.photo is string && d.photo.size() < 900000
-            && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
+        && (d.photo == null || photoValide(d.photo))
+        && d.get('avecPhoto', false) is bool
         && d.createdAt == request.time
         && d.clientTimestamp is number;
     }
@@ -51,15 +57,27 @@ service cloud.firestore {
         || request.resource.data[champ] == request.time;
     }
 
+    // Le passage par la corbeille porte le nom de son auteur et l'heure du serveur.
+    function corbeilleSignee() {
+      let d = request.resource.data;
+      return !d.diff(resource.data).affectedKeys().hasAny(['corbeille', 'corbeillePar', 'corbeilleLe'])
+        || (d.corbeille is bool && d.corbeillePar == request.auth.token.email && d.corbeilleLe == request.time);
+    }
+
     match /reports/{reportId} {
       // Un témoin signale sans compte, avec des champs contrôlés.
       allow create: if signalementValide();
-      allow read, delete: if estPompier();
+      allow read: if estPompier();
+      // Un pompier met à la corbeille et restaure. Seul l'administrateur efface
+      // pour de bon, et seulement ce qui est déjà dans la corbeille.
+      allow delete: if estAdmin() && resource.data.get('corbeille', false) == true;
       // Un pompier change le statut, jamais le contenu du signalement.
       allow update: if estPompier()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'groupe', 'caserne', 'observations', 'affecteLe', 'enrouteLe',
-                       'surplaceLe', 'clotureLe', 'updatedBy', 'updatedAt'])
+                       'surplaceLe', 'clotureLe', 'updatedBy', 'updatedAt',
+                       'corbeille', 'corbeillePar', 'corbeilleLe'])
+        && corbeilleSignee()
         && heureServeur('affecteLe') && heureServeur('enrouteLe')
         && heureServeur('surplaceLe') && heureServeur('clotureLe')
         && request.resource.data.get('caserne', '') is string && request.resource.data.get('caserne', '').size() <= 40
@@ -68,6 +86,18 @@ service cloud.firestore {
         && statutValide(request.resource.data.status)
         && request.resource.data.updatedBy == request.auth.token.email
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // Photo rangée à part : elle n'est lue que lorsqu'un pompier la demande.
+    // Elle ne peut être déposée qu'avec son signalement, dans le même envoi.
+    match /photos/{reportId} {
+      allow get: if estPompier();
+      allow list: if false;
+      allow create: if request.resource.data.keys().hasOnly(['photo'])
+        && photoValide(request.resource.data.photo)
+        && !exists(/databases/$(database)/documents/reports/$(reportId))
+        && existsAfter(/databases/$(database)/documents/reports/$(reportId));
+      allow delete: if estAdmin();
     }
 
     // Suivi public : seulement un statut et une heure. L'identifiant, tiré au
@@ -85,7 +115,7 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/reports/$(reportId))
         && existsAfter(/databases/$(database)/documents/reports/$(reportId))));
       allow update: if suiviValide() && estPompier();
-      allow delete: if estPompier();
+      allow delete: if estAdmin();
     }
 
     match /pompiers/{uid} {

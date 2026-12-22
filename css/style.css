@@ -1144,3 +1144,13 @@ body[data-vue="signaler"] { background: #B04035; }
   .tb-colonne i, .tb-barres u, .tb-segments i, .tb-etapes > div::after { transition: none; }
   .tb-cles .vif::after { animation: none; }
 }
+
+/* ---------- Corbeille, photo à la demande, période chargée ---------- */
+.report-voir-photo { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); margin: 12px 16px; min-height: 44px; border-radius: 10px; border: 1px solid rgba(28,31,35,0.25); background: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.report-voir-photo svg { width: 18px; height: 18px; }
+.report-effacer { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); margin: 14px 16px 0; min-height: 44px; border-radius: 10px; border: 1px solid rgba(214,40,40,0.5); background: #fff; color: #B31F1F; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.report-effacer svg { width: 18px; height: 18px; }
+#vider-corbeille { margin-bottom: 12px; }
+.liste-pied { padding: 16px 0 24px; text-align: center; font-size: 14px; color: #5B5F66; }
+.report-carte-corbeille { padding-bottom: 16px; }
+.report-carte-corbeille .groupe-box { margin-top: 10px; }

@@ -3,7 +3,8 @@ import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
 import { TYPES, dangerDe, estClos, estEnCours } from "./constants.js";
 import { showToast } from "./utils.js";
-import { bindReportActions } from "./actions.js";
+import { bindReportActions, effacer } from "./actions.js";
+import { oublierPhotos } from "./photos.js";
 import { organiser } from "./groupes.js";
 import { renderStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
@@ -12,7 +13,10 @@ import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAd
 
 const state = {
   reports: [], // tous les signalements reçus
-  evenements: [], // après regroupement
+  evenements: [], // après regroupement, hors corbeille
+  corbeille: [],
+  admin: false,
+  fenetre: 30, // jours chargés ; 0 = tout
   loading: true,
   filter: "all",
   view: "list", // list | map | stats
@@ -75,7 +79,8 @@ export async function initPompierView() {
       user.uid,
       (profil) => {
         els.session.textContent = `${profil?.nom || user.email} (${estAdmin(profil) ? "Super admin" : "Pompier"})`;
-        els.equipeBtn.classList.toggle("hidden", !estAdmin(profil));
+        state.admin = estAdmin(profil);
+        els.equipeBtn.classList.toggle("hidden", !state.admin);
         if (!estAdmin(profil)) fermerEquipe();
         if (estActif(profil)) initDashboard();
         else {
@@ -101,6 +106,9 @@ function fermerAcces() {
   els.equipeBtn.classList.add("hidden");
   state.reports = [];
   state.evenements = [];
+  state.corbeille = [];
+  state.filter = "all";
+  oublierPhotos();
   els.stats.innerHTML = "";
   state.loading = true;
   knownIds = null;
@@ -161,37 +169,56 @@ function initDashboard() {
     window.addEventListener("resize", () => map.invalidateSize());
   }
 
-  if (!unsubscribe) {
-    unsubscribe = subscribeToReports(
-      (reports) => {
-        announceNew(reports);
-        state.reports = reports;
-        state.evenements = organiser(reports);
-        state.loading = false;
-        setLiveStatus("ok");
-        renderFilters();
-        renderList();
-        renderMarkers(map, getFilteredReports());
-        if (state.view === "stats") renderStats(els.stats, state.evenements, state.reports);
-      },
-      (error) => {
-        unsubscribe = null;
-        setLiveStatus("error");
-        if (error?.code === "permission-denied") {
-          els.list.innerHTML = ACCES_REFUSE;
-        }
-        showToast(error?.code === "permission-denied" ? "Accès refusé pour ce compte." : "Connexion au serveur perdue. Rechargez la page.", "error");
+  if (!unsubscribe) ecouter();
+}
+
+// Charge une période plus longue, à la demande.
+function elargir(jours) {
+  if (state.fenetre === 0 || (jours && jours <= state.fenetre)) return;
+  state.fenetre = jours;
+  knownIds = null; // les anciens signalements ne sont pas des nouveautés
+  unsubscribe?.();
+  ecouter();
+}
+
+function afficherStats() {
+  renderStats(els.stats, state.evenements, state.reports, elargir);
+}
+
+function ecouter() {
+  unsubscribe = subscribeToReports(
+    state.fenetre,
+    (recus) => {
+      const reports = recus.filter((r) => !r.corbeille);
+      announceNew(reports, recus);
+      state.reports = reports;
+      state.evenements = organiser(reports);
+      state.corbeille = organiser(recus.filter((r) => r.corbeille));
+      if (!state.corbeille.length && state.filter === "corbeille") state.filter = "all";
+      state.loading = false;
+      setLiveStatus("ok");
+      renderFilters();
+      renderList();
+      renderMarkers(map, getFilteredReports(), state.admin);
+      if (state.view === "stats") afficherStats();
+    },
+    (error) => {
+      unsubscribe = null;
+      setLiveStatus("error");
+      if (error?.code === "permission-denied") {
+        els.list.innerHTML = ACCES_REFUSE;
       }
-    );
-  }
+      showToast(error?.code === "permission-denied" ? "Accès refusé pour ce compte." : "Connexion au serveur perdue. Rechargez la page.", "error");
+    }
+  );
 }
 
 // Alerte à l'arrivée d'un signalement : message, titre de l'onglet et son.
-function announceNew(reports) {
+function announceNew(reports, recus) {
   const waiting = reports.filter((r) => r.status === "nouveau");
   document.title = waiting.length ? `(${waiting.length}) ${PAGE_TITLE}` : PAGE_TITLE;
   const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)) : [];
-  knownIds = new Set(reports.map((r) => r.id));
+  knownIds = new Set(recus.map((r) => r.id));
   if (!fresh.length) return;
   showToast(fresh.length > 1 ? `${fresh.length} nouveaux signalements` : "Nouveau signalement", "error");
   beep();
@@ -270,7 +297,7 @@ function updateViewToggleUI() {
   });
   els.panels.classList.toggle("hidden", state.view === "stats");
   els.stats.classList.toggle("hidden", state.view !== "stats");
-  if (state.view === "stats") renderStats(els.stats, state.evenements, state.reports);
+  if (state.view === "stats") afficherStats();
   els.list.classList.toggle("hidden", state.view !== "list");
   els.mapContainer.classList.toggle("hidden", state.view !== "map");
 }
@@ -283,11 +310,13 @@ const FILTRES = {
 };
 
 function getFilteredReports() {
+  if (state.filter === "corbeille") return state.corbeille;
   return state.evenements.filter(FILTRES[state.filter].test);
 }
 
 function renderFilters() {
   const defs = Object.entries(FILTRES).map(([id, f]) => ({ id, label: f.label, n: state.evenements.filter(f.test).length }));
+  if (state.corbeille.length) defs.push({ id: "corbeille", label: "Corbeille", n: state.corbeille.length });
   els.filters.innerHTML = defs
     .map(
       (f) =>
@@ -299,7 +328,7 @@ function renderFilters() {
       state.filter = btn.dataset.filter;
       renderFilters();
       renderList();
-      renderMarkers(map, getFilteredReports());
+      renderMarkers(map, getFilteredReports(), state.admin);
     });
   });
 }
@@ -313,14 +342,19 @@ function renderList() {
   const filtered = getFilteredReports();
 
   if (filtered.length === 0) {
-    els.list.innerHTML = `<div class="empty-row">Aucun signalement pour l'instant.</div>`;
+    els.list.innerHTML = `<div class="empty-row">Aucun signalement pour l'instant.</div>` + piedDeListe();
+    brancherPied();
     return;
   }
 
-  els.list.innerHTML = filtered.map((r) => renderReportCard(r)).join("");
-  filtered.forEach((r) => updateCaserneDistance(els.list, r));
+  const dansCorbeille = state.filter === "corbeille";
+  const vider = dansCorbeille && state.admin ? `<button type="button" class="outline-btn" id="vider-corbeille">Vider la corbeille</button>` : "";
+  els.list.innerHTML = vider + filtered.map((r) => renderReportCard(r, { admin: state.admin })).join("") + piedDeListe();
+  brancherPied();
+  document.getElementById("vider-corbeille")?.addEventListener("click", () => effacer(state.corbeille));
+  if (!dansCorbeille) filtered.forEach((r) => updateCaserneDistance(els.list, r));
 
-  bindReportActions(els.list, (id) => state.evenements.find((r) => r.id === id));
+  bindReportActions(els.list, (id) => filtered.find((r) => r.id === id));
 
   // "Voir l'itinéraire sur la carte" et "Ouvrir sur la carte" font la même
   // chose : basculer en vue carte et ouvrir le popup du signalement (ce qui
@@ -334,4 +368,16 @@ function renderList() {
       });
     });
   });
+}
+
+// La liste ne charge que les signalements récents. Les plus anciens viennent
+// sur demande, pour ménager la connexion des équipes.
+function piedDeListe() {
+  return state.fenetre
+    ? `<div class="liste-pied">Signalements des ${state.fenetre} derniers jours. <button type="button" class="link-btn" id="plus-ancien">${state.fenetre < 90 ? "Voir les 90 derniers jours" : "Tout voir"}</button></div>`
+    : "";
+}
+
+function brancherPied() {
+  document.getElementById("plus-ancien")?.addEventListener("click", () => elargir(state.fenetre < 90 ? 90 : 0));
 }

@@ -2,6 +2,9 @@ import {
   collection,
   onSnapshot,
   query,
+  where,
+  getDoc,
+  Timestamp,
   orderBy,
   doc,
   writeBatch,
@@ -16,14 +19,23 @@ const REPORTS_COLLECTION = "reports";
 // son signalement sans avoir accès à la collection "reports".
 const SUIVI_COLLECTION = "suivi";
 
-// Crée un signalement et son suivi. Retourne l'identifiant.
-export async function addReport(report) {
+// Photos rangées à part, pour ne pas les charger avec la liste.
+const PHOTOS_COLLECTION = "photos";
+
+// Crée un signalement, son suivi et sa photo. Retourne l'identifiant.
+export async function addReport({ photo, ...report }) {
   const ref = doc(collection(db, REPORTS_COLLECTION));
   const batch = writeBatch(db);
-  batch.set(ref, { ...report, createdAt: serverTimestamp(), clientTimestamp: Date.now() });
+  batch.set(ref, { ...report, photo: null, avecPhoto: !!photo, createdAt: serverTimestamp(), clientTimestamp: Date.now() });
   batch.set(doc(db, SUIVI_COLLECTION, ref.id), { status: "nouveau", updatedAt: serverTimestamp() });
+  if (photo) batch.set(doc(db, PHOTOS_COLLECTION, ref.id), { photo });
   await batch.commit();
   return ref.id;
+}
+
+export async function chargerPhoto(id) {
+  const s = await getDoc(doc(db, PHOTOS_COLLECTION, id));
+  return s.exists() ? s.data().photo : null;
 }
 
 // Suit le statut d'un signalement, côté témoin. onChange(null) = introuvable.
@@ -32,9 +44,11 @@ export function subscribeToSuivi(id, onChange, onError) {
 }
 
 // S'abonne au flux de signalements en temps réel, triés du plus récent au plus ancien.
+// jours : ancienneté maximale, 0 pour tout recevoir.
 // Retourne une fonction "unsubscribe" à appeler pour arrêter l'écoute.
-export function subscribeToReports(onChange, onError) {
-  const q = query(collection(db, REPORTS_COLLECTION), orderBy("createdAt", "desc"));
+export function subscribeToReports(jours, onChange, onError) {
+  const depuis = jours ? [where("createdAt", ">=", Timestamp.fromMillis(Date.now() - jours * 864e5))] : [];
+  const q = query(collection(db, REPORTS_COLLECTION), ...depuis, orderBy("createdAt", "desc"));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -91,10 +105,29 @@ export async function ungroupReports(principal) {
   await batch.commit();
 }
 
-// Supprime définitivement un signalement et son suivi.
-export async function deleteReport(id) {
+// Met à la corbeille (ou en ressort) un signalement et ses rattachés.
+export async function mettreCorbeille(report, corbeille) {
   const batch = writeBatch(db);
-  batch.delete(doc(db, REPORTS_COLLECTION, id));
-  batch.delete(doc(db, SUIVI_COLLECTION, id));
+  [report, ...(report.membres || [])].forEach((r) => {
+    batch.update(doc(db, REPORTS_COLLECTION, r.id), {
+      corbeille,
+      corbeillePar: auth.currentUser?.email || "",
+      corbeilleLe: serverTimestamp(),
+      ...signature(),
+    });
+  });
   await batch.commit();
+}
+
+// Efface pour de bon des signalements de la corbeille, avec leur suivi et leur
+// photo. Réservé à l'administrateur. Par paquets : un envoi est limité.
+export async function effacerReports(reports) {
+  const ids = reports.flatMap((r) => [r, ...(r.membres || [])]).map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 100) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 100).forEach((id) => {
+      [REPORTS_COLLECTION, SUIVI_COLLECTION, PHOTOS_COLLECTION].forEach((c) => batch.delete(doc(db, c, id)));
+    });
+    await batch.commit();
+  }
 }

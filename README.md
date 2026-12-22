@@ -195,6 +195,11 @@ réellement le poste de commandement.
   arrière-plan. Application fermée, il faut un serveur d'envoi (non inclus).
 - **Statistiques et export** : le GeoJSON (EPSG:4326) s'ouvre dans QGIS. L'export ne
   contient ni nom, ni téléphone, ni description, ni photo.
+- **Corbeille** : « Mettre à la corbeille » cache un signalement sans l'effacer
+  (`corbeille`, `corbeillePar`, `corbeilleLe`). Tout pompier peut le restaurer.
+  Seul l'administrateur efface pour de bon, depuis la corbeille.
+- **Photos** : rangées dans la collection `photos`, lues seulement à la demande.
+- **Période chargée** : 30 jours au départ, puis 90 jours ou tout, à la demande.
 
 Après toute modification de la liste des fichiers, mettre à jour `sw.js`.
 

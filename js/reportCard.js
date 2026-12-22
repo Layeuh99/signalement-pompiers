@@ -1,12 +1,14 @@
 import { TYPES, STATUTS, dangerDe } from "./constants.js";
-import { timeAgo, escapeHtml, safePhoto } from "./utils.js";
+import { timeAgo, escapeHtml } from "./utils.js";
+import { blocPhoto } from "./photos.js";
 import { caserneDe, nomCaserne } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 
 // Rendu HTML d'un signalement, partagé entre la liste (pompier.js) et les
 // popups de la carte (map.js) pour garder un seul format et un seul jeu
 // de boutons de changement de statut et d'itinéraire.
-export function renderReportCard(r) {
+// admin : montre l'effacement définitif dans la corbeille.
+export function renderReportCard(r, { admin = false } = {}) {
   const typeInfo = TYPES.find((t) => t.id === r.type) || TYPES[TYPES.length - 1];
   const statutInfo = STATUTS[r.status] || STATUTS.nouveau;
   const dangerInfo = dangerDe(r);
@@ -28,6 +30,31 @@ export function renderReportCard(r) {
       >${val.label}</button>`
     )
     .join("");
+
+  const corbeille = r.corbeille
+    ? `<div class="groupe-box">Mis à la corbeille par ${escapeHtml(r.corbeillePar || "un pompier")}${r.corbeilleLe?.toMillis ? ", " + timeAgo(r.corbeilleLe.toMillis()) : ""}.
+        <button type="button" class="report-restaurer" data-report-id="${r.id}">Restaurer</button></div>`
+    : "";
+  if (corbeille) {
+    return `
+    <div class="report-card report-carte-corbeille">
+      <div class="report-head">
+        <div class="report-type">
+          <div class="type-icon" style="background:${typeInfo.color}1a;color:${typeInfo.color}"><i data-lucide="${typeInfo.icon}"></i></div>
+          <div>
+            <div class="report-type-name">${escapeHtml(typeInfo.label)}</div>
+            <div class="report-time"><i data-lucide="clock"></i> ${timeAgo(ts)}</div>
+          </div>
+        </div>
+      </div>
+      ${corbeille}
+      ${r.repere ? `<div class="report-contact"><b>Repère :</b> ${escapeHtml(r.repere)}</div>` : ""}
+      ${r.description ? `<p class="report-desc">${escapeHtml(r.description)}</p>` : ""}
+      ${blocPhoto(r)}
+      ${r.nomTemoin || r.telephone ? `<div class="report-contact">${escapeHtml(r.nomTemoin || "Témoin anonyme")}${r.telephone ? `, ${escapeHtml(r.telephone)}` : ""}</div>` : ""}
+      ${admin ? `<button type="button" class="report-effacer" data-report-id="${r.id}"><i data-lucide="trash-2"></i> Effacer définitivement</button>` : ""}
+    </div>`;
+  }
 
   return `
     <div class="report-card">
@@ -65,7 +92,7 @@ export function renderReportCard(r) {
 
       ${r.description ? `<p class="report-desc">${escapeHtml(r.description)}</p>` : ""}
 
-      ${safePhoto(r.photo) ? `<img class="report-photo" src="${safePhoto(r.photo)}" alt="Photo de l'incident" />` : ""}
+      ${blocPhoto(r)}
 
       ${
         r.nomTemoin || r.telephone
@@ -104,7 +131,7 @@ export function renderReportCard(r) {
       </button>
 
       <button type="button" class="report-delete" data-report-id="${r.id}">
-        <i data-lucide="trash-2"></i> Supprimer le signalement
+        <i data-lucide="trash-2"></i> Mettre à la corbeille
       </button>
     </div>
   `;

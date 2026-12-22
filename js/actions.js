@@ -1,6 +1,7 @@
 // Boutons d'une fiche de signalement, communs à la liste et à la carte.
-import { updateReportStatus, deleteReport, groupReports, ungroupReports } from "./reports.js";
+import { updateReportStatus, mettreCorbeille, effacerReports, groupReports, ungroupReports } from "./reports.js";
 import { ouvrirFiche } from "./fiche.js";
+import { voirPhoto } from "./photos.js";
 import { showToast } from "./utils.js";
 
 async function tenter(action, echec, succes) {
@@ -36,9 +37,25 @@ export function bindReportActions(root, trouver, apresSuppression) {
     const r = trouver(b.dataset.reportId);
     if (r) tenter(() => ungroupReports(r), "La séparation a échoué.", "Signalements séparés.");
   });
-  // Suppression définitive : confirmation obligatoire, action irréversible.
+  surClic(".report-voir-photo", voirPhoto);
+  // La corbeille se défait d'un appui : pas de confirmation.
   surClic(".report-delete", async (b) => {
-    if (!confirm("Supprimer définitivement ce signalement ? Cette action est irréversible.")) return;
-    if (await tenter(() => deleteReport(b.dataset.reportId), "Erreur lors de la suppression.", "Signalement supprimé.")) apresSuppression?.();
+    const r = trouver(b.dataset.reportId);
+    if (r && (await tenter(() => mettreCorbeille(r, true), "Le signalement n'a pas été mis à la corbeille.", "Signalement mis à la corbeille."))) apresSuppression?.();
   });
+  surClic(".report-restaurer", async (b) => {
+    const r = trouver(b.dataset.reportId);
+    if (r && (await tenter(() => mettreCorbeille(r, false), "Le signalement n'a pas été restauré.", "Signalement restauré."))) apresSuppression?.();
+  });
+  surClic(".report-effacer", async (b) => {
+    const r = trouver(b.dataset.reportId);
+    if (r && (await effacer([r]))) apresSuppression?.();
+  });
+}
+
+// Effacement définitif : confirmation obligatoire, action irréversible.
+export async function effacer(reports) {
+  const n = reports.reduce((t, r) => t + 1 + (r.membres?.length || 0), 0);
+  if (!confirm(`Effacer définitivement ${n > 1 ? `ces ${n} signalements` : "ce signalement"} ? Cette action est irréversible.`)) return false;
+  return tenter(() => effacerReports(reports), "L'effacement a échoué.", n > 1 ? `${n} signalements effacés.` : "Signalement effacé.");
 }
