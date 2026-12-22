@@ -152,16 +152,21 @@ Cliquer sur une étape centre la carte sur ce point.
 
 ## Ajouter ou retirer un pompier
 
-Dans l'Espace pompiers, un administrateur ouvre **Équipe**, saisit le nom et
+Dans l'Espace pompiers, un administrateur ouvre **Gérer les comptes**, saisit le nom et
 l'adresse mail, puis envoie. L'application crée le compte avec un mot de passe
 aléatoire que personne ne voit, l'inscrit dans la collection `pompiers`, et
 Firebase envoie un mail avec un lien pour choisir son mot de passe. Le lien est
 valable une heure ; ensuite, « Renvoyer le mail » ou « Mot de passe oublié ? ».
 
-- **Retirer l'accès** bloque le compte aussitôt. On peut le réactiver.
+- **Désactiver** bloque le compte aussitôt. On peut le réactiver.
+- **Supprimer** bloque le compte et le retire de la liste (`supprime: true`). Un
+  site sans serveur ne peut pas effacer le compte Firebase d'une autre personne :
+  pour l'effacer totalement, passer par **Authentication > Users**. Ajouter de
+  nouveau la même adresse reprend le compte.
+- Un administrateur ne peut pas être modifié depuis l'application.
 - **Mon compte** permet à chacun de changer son mot de passe.
 - Champs d'une fiche : `nom`, `email`, `role` (`pompier` ou `admin`), `actif`,
-  `creeLe`, `creePar`, `derniereConnexion`.
+  `supprime`, `creeLe`, `creePar`, `derniereConnexion`.
 - Le rôle `admin` ne se donne que dans la console Firebase, en modifiant la fiche.
 - Les mails partent en français avec le texte par défaut de Firebase, qui refuse
   pour l'instant sa modification sur ce projet. Le bouton « Prévenir par WhatsApp »

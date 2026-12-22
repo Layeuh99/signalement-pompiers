@@ -14,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 const fiche = (uid) => doc(db, "pompiers", uid);
 let membres = [];
 let arreter = null;
+let filtre = "tous";
 
 // Les messages flottants passent derrière une fenêtre ouverte : on écrit dedans.
 const info = (texte) => ($("equipe-info").textContent = texte);
@@ -85,8 +86,12 @@ export function initEquipe() {
   // ---------- Équipe (administrateur) ----------
   $("equipe-btn").addEventListener("click", () => {
     $("equipe-form").reset();
+    $("equipe-ajout").open = false;
+    $("equipe-recherche").value = "";
+    filtre = "tous";
     $("equipe-erreur").textContent = "";
     info("");
+    afficherMembres();
     arreter ??= onSnapshot(
       collection(db, "pompiers"),
       (s) => {
@@ -102,6 +107,13 @@ export function initEquipe() {
     $("equipe").showModal();
   });
   $("equipe-form").addEventListener("submit", inviter);
+  $("equipe-recherche").addEventListener("input", afficherMembres);
+  $("equipe-filtres").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    filtre = b.dataset.filtre;
+    afficherMembres();
+  });
   $("equipe-liste").addEventListener("click", agir);
 }
 
@@ -119,19 +131,29 @@ async function inviter(e) {
   info("");
   const nom = $("equipe-nom").value.trim();
   const email = $("equipe-email").value.trim().toLowerCase();
-  if (membres.some((m) => m.email === email)) {
+  if (membres.some((m) => m.email === email && !m.supprime)) {
     $("equipe-erreur").textContent = "Cette personne est déjà dans la liste.";
     return;
   }
   // Une faute de frappe donnerait l'accès à un inconnu : on fait relire.
   if (!confirm(`Donner accès à l'Espace pompiers à ${nom} ?\n\nVérifiez bien l'adresse : ${email}`)) return;
-  const ajoute = await executer($("equipe-valider"), $("equipe-erreur"), () =>
-    creerCompte(email, (uid) =>
-      setDoc(fiche(uid), { nom, email, role: "pompier", actif: true, creeLe: serverTimestamp(), creePar: auth.currentUser.email })
-    )
-  );
+  const ajoute = await executer($("equipe-valider"), $("equipe-erreur"), async () => {
+    try {
+      await creerCompte(email, (uid) =>
+        setDoc(fiche(uid), { nom, email, role: "pompier", actif: true, creeLe: serverTimestamp(), creePar: auth.currentUser.email })
+      );
+    } catch (err) {
+      // Pompier supprimé puis rajouté : son compte Firebase existe encore.
+      const ancien = membres
+        .filter((m) => m.email === email && m.supprime)
+        .sort((x, y) => (y.creeLe?.toMillis() || 0) - (x.creeLe?.toMillis() || 0))[0];
+      if (err?.code !== "auth/email-already-in-use" || !ancien) throw err;
+      await updateDoc(fiche(ancien.uid), { nom, actif: true, supprime: false });
+    }
+  });
   if (!ajoute) return;
   $("equipe-form").reset();
+  $("equipe-ajout").open = false;
   if (await executer($("equipe-valider"), $("equipe-erreur"), () => envoyerLienMotDePasse(email))) {
     info(`Mail envoyé à ${email}. Il peut arriver dans les courriers indésirables : prévenez le pompier.`);
   } else {
@@ -148,9 +170,21 @@ async function agir(e) {
     if (await executer(bouton, $("equipe-erreur"), () => envoyerLienMotDePasse(m.email))) info(`Mail envoyé à ${m.email}.`);
     return;
   }
-  const actif = !estActif(m);
-  if (!actif && !confirm(`Retirer l'accès de ${m.nom} ? Vous pourrez le réactiver.`)) return;
-  if (await executer(bouton, $("equipe-erreur"), () => updateDoc(fiche(m.uid), { actif }))) info(actif ? "Accès réactivé." : "Accès retiré.");
+  const { question, champs, fait } = {
+    desactiver: {
+      question: `Désactiver le compte de ${m.nom} ?\n\nIl perd l'accès tout de suite. Vous pourrez le réactiver.`,
+      champs: { actif: false },
+      fait: `Compte de ${m.nom} désactivé.`,
+    },
+    reactiver: { champs: { actif: true }, fait: `Compte de ${m.nom} réactivé.` },
+    supprimer: {
+      question: `Supprimer le compte de ${m.nom} (${m.email || "sans adresse"}) ?\n\nIl perd l'accès et disparaît de la liste. Pour le reprendre, il faudra l'ajouter de nouveau.`,
+      champs: { actif: false, supprime: true },
+      fait: `Compte de ${m.nom} supprimé.`,
+    },
+  }[bouton.dataset.action];
+  if (question && !confirm(question)) return;
+  if (await executer(bouton, $("equipe-erreur"), () => updateDoc(fiche(m.uid), champs))) info(fait);
 }
 
 // Le mail de Firebase parle de réinitialisation et arrive parfois dans les
@@ -170,30 +204,57 @@ Le lien du mail est valable une heure. S'il a expiré, appuyez sur « Mot de pas
   return `https://wa.me/?text=${encodeURIComponent(texte)}`;
 }
 
+const ETATS = {
+  actif: "Actif",
+  attente: "En attente",
+  desactive: "Désactivé",
+};
+const etatDe = (m) => (!estActif(m) ? "desactive" : m.derniereConnexion || m.role === "admin" ? "actif" : "attente");
+
 function afficherMembres() {
   const jour = (t) => t.toDate().toLocaleDateString("fr-FR");
-  $("equipe-liste").innerHTML = membres
-    .map((m) => {
-      const etat = !estActif(m)
-        ? "Accès retiré"
-        : m.derniereConnexion
-          ? `Dernière connexion le ${jour(m.derniereConnexion)}`
-          : m.creeLe
-            ? `Invité le ${jour(m.creeLe)}, pas encore connecté`
-            : "Accès actif";
-      const moi = m.uid === auth.currentUser?.uid;
-      return `<li class="${estActif(m) ? "" : "inactif"}">
-        <div><b>${escapeHtml(m.nom || "Sans nom")}</b>${m.role === "admin" ? ' <span class="role-admin">Administrateur</span>' : ""}
-          <span>${escapeHtml(m.email || "")}</span><span>${etat}</span></div>
-        ${
-          moi
-            ? ""
-            : `<div class="membre-actions">
-          ${estActif(m) && m.email ? `<button type="button" class="link-btn" data-action="mail" data-uid="${m.uid}">Renvoyer le mail</button>` : ""}
-          ${estActif(m) && m.email && !m.derniereConnexion ? `<a class="link-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(lienWhatsApp(m))}">Prévenir par WhatsApp</a>` : ""}
-          <button type="button" class="link-btn" data-action="acces" data-uid="${m.uid}">${estActif(m) ? "Retirer l'accès" : "Réactiver"}</button></div>`
-        }
-      </li>`;
+  const simple = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const presents = membres.filter((m) => !m.supprime);
+  const cherche = simple($("equipe-recherche").value.trim());
+
+  $("equipe-filtres").innerHTML = Object.entries({ tous: "Tous", ...ETATS })
+    .map(([id, label]) => {
+      const n = id === "tous" ? presents.length : presents.filter((m) => etatDe(m) === id).length;
+      return `<button type="button" class="filter-btn ${id === filtre ? "active" : ""}" data-filtre="${id}" aria-pressed="${id === filtre}">${label} · ${n}</button>`;
     })
     .join("");
+
+  const visibles = presents.filter((m) => (filtre === "tous" || etatDe(m) === filtre) && simple(`${m.nom} ${m.email}`).includes(cherche));
+  const action = (m, id, texte, classe = "") =>
+    `<button type="button" class="membre-btn ${classe}" data-action="${id}" data-uid="${m.uid}">${texte}</button>`;
+  $("equipe-liste").innerHTML =
+    visibles
+      .map((m) => {
+        const etat = etatDe(m);
+        const dates = [
+          m.creeLe && `Ajouté le ${jour(m.creeLe)}`,
+          m.derniereConnexion ? `Dernière connexion le ${jour(m.derniereConnexion)}` : m.role !== "admin" && "Jamais connecté",
+        ].filter(Boolean);
+        const boutons =
+          m.role === "admin"
+            ? ""
+            : [
+                etat !== "desactive" && m.email && action(m, "mail", "Renvoyer le mail"),
+                etat === "attente" &&
+                  m.email &&
+                  `<a class="membre-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(lienWhatsApp(m))}">WhatsApp</a>`,
+                etat === "desactive" ? action(m, "reactiver", "Réactiver") : action(m, "desactiver", "Désactiver"),
+                action(m, "supprimer", "Supprimer", "danger"),
+              ]
+                .filter(Boolean)
+                .join("");
+        return `<li>
+        <div class="membre-tete"><b>${escapeHtml(m.nom || "Sans nom")}</b>
+          <span class="etat ${m.role === "admin" ? "admin" : etat}">${m.role === "admin" ? "Super admin" : ETATS[etat]}</span></div>
+        <span>${escapeHtml(m.email || "Adresse mail inconnue")}</span>
+        ${dates.length ? `<span>${dates.join(". ")}</span>` : ""}
+        ${boutons ? `<div class="membre-actions">${boutons}</div>` : ""}
+      </li>`;
+      })
+      .join("") || `<li class="vide">${membres.length ? "Aucun compte ne correspond." : "Chargement des comptes…"}</li>`;
 }

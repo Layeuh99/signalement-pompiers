@@ -178,7 +178,7 @@
               <button class="view-toggle-btn" data-view="stats"><i data-lucide="chart-column"></i> Statistiques</button>
             </div>
             <button id="sound-btn" type="button" class="link-btn" aria-pressed="false">Activer les alertes</button>
-            <button id="equipe-btn" type="button" class="link-btn hidden">Équipe</button>
+            <button id="equipe-btn" type="button" class="link-btn hidden">Gérer les comptes</button>
             <button id="compte-btn" type="button" class="link-btn">Mon compte</button>
             <button id="pompier-logout-btn" class="link-btn" title="Se déconnecter">
               <i data-lucide="log-out"></i>
@@ -242,23 +242,30 @@
   </dialog>
 
   <dialog id="equipe" class="fiche equipe" aria-labelledby="equipe-titre">
-    <h2 id="equipe-titre">Équipe</h2>
-    <form id="equipe-form">
-      <p>Le pompier reçoit un mail avec un lien pour choisir son mot de passe. Son adresse mail lui sert d'identifiant.</p>
-      <div class="field">
-        <label for="equipe-nom">Nom du pompier</label>
-        <input type="text" id="equipe-nom" maxlength="100" autocomplete="off" required />
-      </div>
-      <div class="field">
-        <label for="equipe-email">Adresse mail</label>
-        <input type="email" id="equipe-email" maxlength="200" autocomplete="off" required />
-      </div>
-      <button type="submit" id="equipe-valider" class="send-btn">Ajouter et envoyer le mail</button>
-    </form>
+    <div class="equipe-tete">
+      <h2 id="equipe-titre">Gestion des comptes</h2>
+      <button type="button" class="equipe-croix" data-fermer aria-label="Fermer"><i data-lucide="x"></i></button>
+    </div>
+    <details id="equipe-ajout">
+      <summary><i data-lucide="user-plus"></i> Ajouter un pompier</summary>
+      <form id="equipe-form">
+        <p>Il reçoit un mail avec un lien pour choisir son mot de passe. Son adresse mail lui sert d'identifiant.</p>
+        <div class="field">
+          <label for="equipe-nom">Nom du pompier</label>
+          <input type="text" id="equipe-nom" maxlength="100" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label for="equipe-email">Adresse mail</label>
+          <input type="email" id="equipe-email" maxlength="200" autocomplete="off" required />
+        </div>
+        <button type="submit" id="equipe-valider" class="send-btn">Ajouter et envoyer le mail</button>
+      </form>
+    </details>
     <p id="equipe-erreur" class="fiche-erreur" role="alert"></p>
     <p id="equipe-info" class="oubli-info" role="status"></p>
+    <input type="search" id="equipe-recherche" placeholder="Rechercher un nom ou une adresse mail" aria-label="Rechercher un compte" autocomplete="off" />
+    <div id="equipe-filtres" class="equipe-filtres"></div>
     <ul id="equipe-liste" class="equipe-liste"></ul>
-    <button type="button" class="outline-btn" data-fermer>Fermer</button>
   </dialog>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
