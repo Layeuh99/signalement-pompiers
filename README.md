@@ -204,6 +204,8 @@ réellement le poste de commandement.
 - **Tableau de bord** : quatre sections (Ensemble, Carte, Casernes, Rapport) dans
   `js/stats.js`. Toutes les animations s'arrêtent si l'appareil demande moins de
   mouvement.
+- **Session** : fermée après 15 minutes sans activité (`js/session.js`), sauf si les
+  alertes sonores sont activées (pompier de garde).
 - **Période chargée** : 30 jours au départ, puis 90 jours ou tout, à la demande.
   Les alertes encore ouvertes sont toujours chargées, même plus anciennes.
 

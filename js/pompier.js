@@ -8,6 +8,8 @@ import { oublierPhotos } from "./photos.js";
 import { organiser, parGravite } from "./groupes.js";
 import { renderStats, ouvrirStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
+import { auth } from "./auth.js";
+import { surveillerSession, sessionExpiree, noterActivite } from "./session.js";
 import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
 import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, messageErreur } from "./equipe.js";
 
@@ -64,10 +66,22 @@ export async function initPompierView() {
     document.getElementById("oubli-info").textContent = "Connectez-vous avec votre adresse mail et le mot de passe que vous venez de choisir.";
   }
 
+  let connecte = false;
+  surveillerSession({
+    connecte: () => connecte,
+    deGarde: () => !!audio,
+    expirer: fermerSession,
+    avertir: () => showToast("Session fermée dans une minute sans activité. Touchez l'écran pour rester connecté."),
+  });
+
   // onAuthChange appelle immédiatement le callback avec l'état courant, puis
   // à chaque connexion/déconnexion : c'est ce qui bascule entre l'écran de
   // connexion et le tableau de bord.
   onAuthChange((user) => {
+    // Retour après une longue absence : rien n'est affiché avant la déconnexion.
+    if (user && sessionExpiree()) return fermerSession();
+    connecte = !!user;
+    if (user) noterActivite();
     els.loginPanel.classList.toggle("hidden", !!user);
     els.dashboard.classList.toggle("hidden", !user);
 
@@ -102,6 +116,15 @@ export async function initPompierView() {
 
 // Prévient app.js que l'écran d'ouverture peut s'effacer.
 const pret = () => window.dispatchEvent(new Event("pompiers-prets"));
+
+async function fermerSession() {
+  document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+  if (audio) await toggleAlerts();
+  const email = els.session.textContent && auth.currentUser?.email;
+  await logout();
+  if (email) els.email.value = email;
+  document.getElementById("oubli-info").textContent = "Session fermée après 15 minutes sans activité. Reconnectez-vous.";
+}
 
 const ACCES_REFUSE = `<div class="empty-row">Ce compte n'a pas accès à l'Espace pompiers. Adressez-vous à l'administrateur.</div>`;
 
@@ -151,6 +174,7 @@ async function handleLogin(e) {
   els.loginBtn.innerHTML = '<i data-lucide="loader-circle" class="spin"></i> Connexion…';
 
   try {
+    noterActivite(); // sinon l'ancienne absence refermerait la session aussitôt
     await login(els.email.value.trim(), els.password.value);
     els.password.value = "";
     document.getElementById("oubli-info").textContent = "";
