@@ -2,13 +2,77 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Un témoin anonyme doit pouvoir signaler sans compte : création ouverte.
-    // En revanche, lire ou modifier des signalements existants (position des
-    // victimes, changement de statut...) est réservé aux comptes pompiers
-    // authentifiés (Firebase Auth, email/mot de passe — voir js/auth.js).
+    // Un pompier est un compte connecté dont l'identifiant (UID) existe dans la
+    // collection "pompiers". Se créer un compte ne donne donc aucun accès.
+    // L'administrateur ajoute et retire les membres dans la console Firebase.
+    function estPompier() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/pompiers/$(request.auth.uid));
+    }
+
+    function signalementValide() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['type', 'gravite', 'description', 'nomTemoin', 'telephone',
+            'lat', 'lng', 'precision', 'positionManuelle', 'photo', 'status',
+            'createdAt', 'clientTimestamp'])
+        && d.type in ['accident', 'incendie', 'noyade', 'malaise', 'autre']
+        && d.gravite in ['legere', 'moyenne', 'grave']
+        && d.status == 'nouveau'
+        && d.description is string && d.description.size() <= 2000
+        && d.nomTemoin is string && d.nomTemoin.size() <= 100
+        && d.telephone is string && d.telephone.size() <= 30
+        && d.lat is number && d.lat >= 12 && d.lat <= 17
+        && d.lng is number && d.lng >= -18 && d.lng <= -11
+        && d.precision is number
+        && d.get('positionManuelle', false) is bool
+        && (d.photo == null || (d.photo is string && d.photo.size() < 900000
+            && d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')))
+        && d.createdAt == request.time
+        && d.clientTimestamp is number;
+    }
+
+    // Une heure de prise en charge ou de fin vient du serveur, pas du téléphone.
+    function heureServeur(champ) {
+      return !(champ in request.resource.data.diff(resource.data).affectedKeys())
+        || request.resource.data[champ] == request.time;
+    }
+
     match /reports/{reportId} {
-      allow create: if true;
-      allow read, update, delete: if request.auth != null;
+      // Un témoin signale sans compte, avec des champs contrôlés.
+      allow create: if signalementValide();
+      allow read, delete: if estPompier();
+      // Un pompier change le statut, jamais le contenu du signalement.
+      allow update: if estPompier()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'groupe', 'encoursLe', 'traiteLe', 'updatedBy', 'updatedAt'])
+        && heureServeur('encoursLe') && heureServeur('traiteLe')
+        && request.resource.data.get('groupe', '') is string
+        && request.resource.data.status in ['nouveau', 'encours', 'traite']
+        && request.resource.data.updatedBy == request.auth.token.email
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Suivi public : seulement un statut et une heure. L'identifiant, tiré au
+    // hasard, n'est connu que du témoin ; la liste n'est pas lisible.
+    match /suivi/{reportId} {
+      function suiviValide() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['status', 'updatedAt'])
+          && d.status in ['nouveau', 'encours', 'traite']
+          && d.updatedAt == request.time;
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if suiviValide() && (estPompier() || (request.resource.data.status == 'nouveau'
+        && !exists(/databases/$(database)/documents/reports/$(reportId))
+        && existsAfter(/databases/$(database)/documents/reports/$(reportId))));
+      allow update: if suiviValide() && estPompier();
+      allow delete: if estPompier();
+    }
+
+    match /pompiers/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
     }
   }
 }

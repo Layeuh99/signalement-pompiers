@@ -142,3 +142,43 @@ Cliquer sur une étape centre la carte sur ce point.
 - **Sécuriser Firestore** : restreindre `firestore.rules` avec Firebase Auth (comptes pompiers).
 - **Notifications** : Firebase Cloud Messaging pour alerter même app/onglet fermé.
 - **Export vers ArcGIS Online / QGIS** : export périodique des signalements Firestore en GeoJSON.
+
+
+---
+
+## Ajouter ou retirer un pompier
+
+Se créer un compte ne suffit pas pour lire les signalements : il faut aussi être
+inscrit dans la collection `pompiers`.
+
+1. Console Firebase, **Authentication > Users** : créer le compte (email et mot de
+   passe), puis copier son **UID**.
+2. **Firestore Database > Données** : dans la collection `pompiers`, créer un
+   document dont l'identifiant est cet UID, avec un champ `nom`.
+3. Pour retirer un accès, supprimer ce document et désactiver le compte.
+
+**Ordre de mise en ligne**
+
+1. Créer les documents `pompiers` des comptes existants, sinon ils perdent l'accès.
+2. Publier le contenu de `firestore.rules` dans **Firestore Database > Règles**.
+3. Fusionner la branche dans `main` pour mettre le site à jour, juste après.
+
+Entre les étapes 2 et 3, les témoins peuvent toujours signaler avec l'ancien site,
+mais les pompiers ne peuvent pas changer un statut.
+
+`MODE_DEMO`, dans `js/constants.js`, affiche au témoin que les signalements ne sont
+pas transmis à une caserne. Ne le passer à `false` que si une équipe surveille
+réellement le poste de commandement.
+
+## Fonctions du poste de commandement
+
+- **Suivi par le témoin** : la collection `suivi` contient seulement le statut et
+  l'heure. Le témoin la lit avec l'identifiant de son signalement.
+- **Regroupement** : l'application signale deux alertes du même type reçues à moins
+  de 300 m et de 60 minutes d'écart (`js/groupes.js`). Le pompier décide.
+- **Alertes** : son et notifications tant que l'application est ouverte, même en
+  arrière-plan. Application fermée, il faut un serveur d'envoi (non inclus).
+- **Statistiques et export** : le GeoJSON (EPSG:4326) s'ouvre dans QGIS. L'export ne
+  contient ni nom, ni téléphone, ni description, ni photo.
+
+Après toute modification de la liste des fichiers, mettre à jour `sw.js`.

@@ -999,3 +999,56 @@ textarea:focus, input:focus { outline: none; border-color: var(--charcoal); }
      "Malaise / urgence médicale") : on repasse en une seule colonne. */
   .grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ---------- Appel au 18 et position manuelle ---------- */
+.urgence-bar { margin: 20px 20px 0; padding: 14px 16px; border-radius: 12px; background: rgba(214,40,40,0.07); }
+.urgence-bar p { margin: 10px 0 0; font-size: 14px; line-height: 1.4; }
+.urgence-call {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 13px; border-radius: 10px; background: var(--red); color: #fff;
+  font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.success-panel .urgence-call { max-width: 320px; margin: 0 auto; }
+.geo-help { margin: 0 0 8px; font-size: 14px; }
+#geo-map-wrap { margin: -10px 0 24px; }
+#geo-map { height: 260px; border-radius: 12px; z-index: 0; }
+.geo-pin { background: var(--red); border: 4px solid #fff; border-radius: 50%; box-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+.geo-strip { flex-wrap: wrap; }
+.geo-strip .link-btn { min-height: 32px; font-size: 13px; }
+.toolbar-actions { flex-wrap: wrap; flex-shrink: 1; margin-left: 0; }
+.filters { min-width: 0; flex-wrap: wrap; }
+#sound-btn { min-height: 36px; font-size: 13px; }
+
+/* ---------- Suivi du témoin ---------- */
+.success-panel { padding-top: 40px; }
+.suivi { list-style: none; max-width: 320px; margin: 24px auto; padding: 0; text-align: left; }
+.suivi li { position: relative; padding: 0 0 20px 36px; color: #6B7077; }
+.suivi li::before { content: ""; position: absolute; left: 4px; top: 2px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #C9C8C4; background: #fff; z-index: 1; }
+.suivi li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 16px; bottom: -4px; width: 2px; background: #C9C8C4; }
+.suivi li.fait { color: var(--charcoal); }
+.suivi li.fait::before { background: var(--green); border-color: var(--green); }
+.suivi b, .suivi span { display: block; font-size: 15px; }
+.suivi span { font-size: 13px; }
+
+/* ---------- Regroupement et statistiques ---------- */
+.groupe-box { margin: 0 16px 12px; padding: 10px 12px; border-radius: 10px; background: rgba(244,163,0,0.13); font-size: 13px; line-height: 1.45; }
+.groupe-box button { display: block; margin-top: 6px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(28,31,35,0.25); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.pompier-stats { padding: 16px 20px 40px; }
+.stat-periodes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.stat-cles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; font-size: 13px; color: #5B5F66; }
+.stat-cles b { display: block; font-size: 24px; line-height: 1.2; color: var(--charcoal); }
+.stat-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; margin: 16px 0; }
+.stat-grille h3 { font-size: 15px; margin: 16px 0 8px; }
+.stat-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 14px; margin-bottom: 10px; }
+.stat-row i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--blue); }
+.stat-export p { font-size: 13px; color: #5B5F66; max-width: 60ch; }
+.stat-export .outline-btn { margin: 0 8px 8px 0; }
+@media (min-width: 960px) {
+  .view-toggle { display: flex; }
+  .view-toggle-btn[data-view="map"] { display: none; }
+  .pompier-panels.hidden { display: none !important; }
+}
+
+/* Sans cela, les fiches se compriment dans la liste défilante sur grand écran
+   et leurs boutons sont coupés. */
+.reports-list > .report-card { flex-shrink: 0; }

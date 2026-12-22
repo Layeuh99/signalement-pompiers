@@ -1,19 +1,27 @@
-import { updateReportStatus, deleteReport, subscribeToReports } from "./reports.js";
+import { subscribeToReports } from "./reports.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
+import { TYPES, GRAVITES } from "./constants.js";
 import { showToast } from "./utils.js";
-import { auth, login, logout, onAuthChange } from "./auth.js";
+import { bindReportActions } from "./actions.js";
+import { organiser } from "./groupes.js";
+import { renderStats } from "./stats.js";
+import { login, logout, onAuthChange } from "./auth.js";
 
 const state = {
-  reports: [],
+  reports: [], // tous les signalements reçus
+  evenements: [], // après regroupement
   loading: true,
   filter: "all",
-  view: "list", // list | map
+  view: "list", // list | map | stats
 };
 
 const els = {};
 let unsubscribe = null;
 let map = null;
+let knownIds = null; // signalements déjà vus ; null avant le premier chargement
+let audio = null;
+const PAGE_TITLE = document.title;
 
 export function initPompierView() {
   els.loginPanel = document.getElementById("pompier-login");
@@ -28,8 +36,12 @@ export function initPompierView() {
   els.list = document.getElementById("reports-list");
   els.viewToggle = document.getElementById("view-toggle");
   els.mapContainer = document.getElementById("pompier-map");
+  els.panels = document.querySelector(".pompier-panels");
+  els.stats = document.getElementById("pompier-stats");
   els.liveIndicator = document.getElementById("live-indicator");
 
+  els.soundBtn = document.getElementById("sound-btn");
+  els.soundBtn.addEventListener("click", toggleAlerts);
   els.loginForm.addEventListener("submit", handleLogin);
   els.logoutBtn.addEventListener("click", () => logout());
 
@@ -37,7 +49,6 @@ export function initPompierView() {
   // à chaque connexion/déconnexion : c'est ce qui bascule entre l'écran de
   // connexion et le tableau de bord.
   onAuthChange((user) => {
-    console.log("[auth] onAuthStateChanged →", user ? `connecté (${user.email}, uid=${user.uid})` : "non connecté");
     els.loginPanel.classList.toggle("hidden", !!user);
     els.dashboard.classList.toggle("hidden", !user);
 
@@ -49,7 +60,13 @@ export function initPompierView() {
         unsubscribe = null;
       }
       state.reports = [];
+      state.evenements = [];
+      els.stats.innerHTML = "";
       state.loading = true;
+      knownIds = null;
+      document.title = PAGE_TITLE;
+      els.list.innerHTML = "";
+      if (map) renderMarkers(map, []);
     }
   });
 }
@@ -83,25 +100,85 @@ function initDashboard() {
   }
 
   if (!unsubscribe) {
-    console.log(
-      "[reports] appel de subscribeToReports, auth.currentUser =",
-      auth.currentUser ? `${auth.currentUser.email} (uid=${auth.currentUser.uid})` : "null"
-    );
     unsubscribe = subscribeToReports(
       (reports) => {
+        announceNew(reports);
         state.reports = reports;
+        state.evenements = organiser(reports);
         state.loading = false;
         setLiveStatus("ok");
         renderFilters();
         renderList();
         renderMarkers(map, getFilteredReports());
+        if (state.view === "stats") renderStats(els.stats, state.evenements, state.reports);
       },
-      () => {
+      (error) => {
+        unsubscribe = null;
         setLiveStatus("error");
-        showToast("Connexion au serveur perdue. Vérifiez la configuration Firebase.", "error");
+        if (error?.code === "permission-denied") {
+          els.list.innerHTML = `<div class="empty-row">Ce compte n'est pas autorisé. Demandez à l'administrateur de l'ajouter à la liste des pompiers.</div>`;
+        }
+        showToast(error?.code === "permission-denied" ? "Accès refusé pour ce compte." : "Connexion au serveur perdue. Rechargez la page.", "error");
       }
     );
   }
+}
+
+// Alerte à l'arrivée d'un signalement : message, titre de l'onglet et son.
+function announceNew(reports) {
+  const waiting = reports.filter((r) => r.status === "nouveau");
+  document.title = waiting.length ? `(${waiting.length}) ${PAGE_TITLE}` : PAGE_TITLE;
+  const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)) : [];
+  knownIds = new Set(reports.map((r) => r.id));
+  if (!fresh.length) return;
+  showToast(fresh.length > 1 ? `${fresh.length} nouveaux signalements` : "Nouveau signalement", "error");
+  beep();
+  notifier(fresh[0], fresh.length);
+}
+
+// Son et notifications. Les navigateurs ne les autorisent qu'après un clic.
+// Les notifications arrivent tant que l'application est ouverte, même en
+// arrière-plan. Application fermée, il faudrait un serveur d'envoi.
+async function toggleAlerts() {
+  if (audio) {
+    await audio.close();
+    audio = null;
+  } else {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    await audio.resume();
+    beep();
+    if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
+    if (window.Notification?.permission === "denied") showToast("Notifications refusées par le navigateur. Le son reste actif.");
+  }
+  els.soundBtn.setAttribute("aria-pressed", String(!!audio));
+  els.soundBtn.textContent = audio ? "Couper les alertes" : "Activer les alertes";
+}
+
+async function notifier(r, nombre) {
+  if (!audio || window.Notification?.permission !== "granted") return;
+  const type = TYPES.find((t) => t.id === r.type)?.label || "Urgence";
+  const titre = nombre > 1 ? `${nombre} nouveaux signalements` : `Nouveau signalement : ${type}`;
+  const options = { body: GRAVITES.find((g) => g.id === r.gravite)?.label || "", icon: "icons/icon-192.png", tag: r.id, requireInteraction: true };
+  try {
+    const sw = await navigator.serviceWorker?.getRegistration();
+    if (sw) await sw.showNotification(titre, options);
+    else new Notification(titre, options);
+  } catch (err) {
+    console.warn("Notification impossible :", err);
+  }
+}
+
+function beep() {
+  if (!audio) return;
+  [0, 0.35, 0.7].forEach((delay) => {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.25;
+    osc.connect(gain).connect(audio.destination);
+    osc.start(audio.currentTime + delay);
+    osc.stop(audio.currentTime + delay + 0.2);
+  });
 }
 
 function setLiveStatus(status) {
@@ -129,20 +206,23 @@ function updateViewToggleUI() {
   els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === state.view);
   });
+  els.panels.classList.toggle("hidden", state.view === "stats");
+  els.stats.classList.toggle("hidden", state.view !== "stats");
+  if (state.view === "stats") renderStats(els.stats, state.evenements, state.reports);
   els.list.classList.toggle("hidden", state.view !== "list");
   els.mapContainer.classList.toggle("hidden", state.view !== "map");
 }
 
 function getFilteredReports() {
-  return state.reports.filter((r) => state.filter === "all" || r.status === state.filter);
+  return state.evenements.filter((r) => state.filter === "all" || r.status === state.filter);
 }
 
 function renderFilters() {
   const counts = {
-    all: state.reports.length,
-    nouveau: state.reports.filter((r) => r.status === "nouveau").length,
-    encours: state.reports.filter((r) => r.status === "encours").length,
-    traite: state.reports.filter((r) => r.status === "traite").length,
+    all: state.evenements.length,
+    nouveau: state.evenements.filter((r) => r.status === "nouveau").length,
+    encours: state.evenements.filter((r) => r.status === "encours").length,
+    traite: state.evenements.filter((r) => r.status === "traite").length,
   };
   const defs = [
     { id: "all", label: "Tous" },
@@ -182,13 +262,7 @@ function renderList() {
   els.list.innerHTML = filtered.map((r) => renderReportCard(r)).join("");
   filtered.forEach((r) => updateCaserneDistance(els.list, r));
 
-  // Boutons de changement de statut
-  els.list.querySelectorAll(".status-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const { id, status } = btn.dataset;
-      await updateReportStatus(id, status);
-    });
-  });
+  bindReportActions(els.list, (id) => state.evenements.find((r) => r.id === id));
 
   // "Voir l'itinéraire sur la carte" et "Ouvrir sur la carte" font la même
   // chose : basculer en vue carte et ouvrir le popup du signalement (ce qui
@@ -202,20 +276,4 @@ function renderList() {
       });
     });
   });
-
-  els.list.querySelectorAll(".report-delete").forEach((btn) => {
-    btn.addEventListener("click", () => handleDelete(btn.dataset.reportId));
-  });
-}
-
-// Suppression définitive : confirmation obligatoire, action irréversible.
-async function handleDelete(id) {
-  if (!confirm("Supprimer définitivement ce signalement ? Cette action est irréversible.")) return;
-  try {
-    await deleteReport(id);
-    showToast("Signalement supprimé.");
-  } catch (err) {
-    console.error(err);
-    showToast("Erreur lors de la suppression.", "error");
-  }
 }

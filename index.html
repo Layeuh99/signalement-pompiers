@@ -7,6 +7,8 @@
   <meta name="description" content="Application de signalement d'urgence en temps réel pour sapeurs-pompiers." />
   <title>Alerte Secours — Signalement d'urgence</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C8 2 5 5 5 9v4l-2 4h18l-2-4V9c0-4-3-7-7-7z' fill='%23D62828'/%3E%3Ccircle cx='12' cy='20' r='1.6' fill='%23D62828'/%3E%3C/svg%3E" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/vendor-leaflet.css" />
 </head>
@@ -30,11 +32,22 @@
     <!-- ===================== VUE TEMOIN ===================== -->
     <section id="view-citoyen" class="view">
 
+      <div class="urgence-bar">
+        <a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a>
+        <p>En cas de danger, appelez d'abord les sapeurs-pompiers. Ce formulaire ne remplace pas l'appel.</p>
+        <p id="demo-note" class="hidden"><strong>Version de démonstration :</strong> les signalements ne sont pas transmis à une caserne.</p>
+      </div>
+
       <div id="citoyen-form">
         <div class="geo-strip" id="geo-strip">
           <span id="geo-icon"><i data-lucide="loader-circle" class="spin"></i></span>
           <span id="geo-text">Localisation en cours…</span>
-          <button id="geo-retry" class="link-btn hidden">Réessayer</button>
+          <button id="geo-retry" type="button" class="link-btn hidden">Réessayer</button>
+          <button id="geo-manual" type="button" class="link-btn">Placer sur la carte</button>
+        </div>
+        <div id="geo-map-wrap" class="hidden">
+          <p class="geo-help">Touchez la carte à l'endroit de l'urgence. Vous pouvez déplacer le repère.</p>
+          <div id="geo-map"></div>
         </div>
 
         <div class="field">
@@ -76,8 +89,14 @@
 
       <div id="citoyen-success" class="success-panel hidden">
         <div class="success-icon"><i data-lucide="check"></i></div>
-        <h2>Signalement transmis</h2>
-        <p>Les sapeurs-pompiers ont reçu votre position et les informations. Restez sur place si possible et en sécurité.</p>
+        <h2>Signalement enregistré</h2>
+        <ol id="suivi" class="suivi" aria-live="polite">
+          <li data-etape="nouveau"><b>Enregistré</b><span>En attente de lecture par un pompier</span></li>
+          <li data-etape="encours"><b>Pris en charge</b><span>Un pompier traite votre signalement</span></li>
+          <li data-etape="traite"><b>Terminé</b><span>L'intervention est close</span></li>
+        </ol>
+        <p>Mettez-vous en sécurité. Tant que l'étape « Pris en charge » n'est pas cochée, appelez le 18. Gardez cette page ouverte pour suivre votre signalement.</p>
+        <p><a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a></p>
         <button id="new-report-btn" class="outline-btn">Nouveau signalement</button>
       </div>
 
@@ -116,7 +135,9 @@
             <div class="view-toggle" id="view-toggle">
               <button class="view-toggle-btn active" data-view="list"><i data-lucide="list"></i> Liste</button>
               <button class="view-toggle-btn" data-view="map"><i data-lucide="map"></i> Carte</button>
+              <button class="view-toggle-btn" data-view="stats"><i data-lucide="chart-column"></i> Statistiques</button>
             </div>
+            <button id="sound-btn" type="button" class="link-btn" aria-pressed="false">Activer les alertes</button>
             <button id="pompier-logout-btn" class="link-btn" title="Se déconnecter">
               <i data-lucide="log-out"></i>
             </button>
@@ -128,6 +149,7 @@
           </div>
           <div id="pompier-map" class="pompier-map hidden"></div>
         </div>
+        <div id="pompier-stats" class="pompier-stats hidden"></div>
       </div>
     </section>
   </main>

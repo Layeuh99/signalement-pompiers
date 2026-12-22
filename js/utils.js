@@ -22,6 +22,13 @@ export function resizeImage(file, maxWidth = 900, quality = 0.6) {
   });
 }
 
+// N'accepte que les photos produites par resizeImage(). Le champ vient d'un
+// formulaire public : inséré tel quel dans la page, il permettrait d'exécuter
+// du code dans la session des pompiers.
+export function safePhoto(photo) {
+  return typeof photo === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photo) ? photo : null;
+}
+
 export function timeAgo(ts) {
   const s = Math.floor((Date.now() - ts) / 1000);
   if (s < 60) return "à l'instant";

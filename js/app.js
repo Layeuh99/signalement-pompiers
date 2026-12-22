@@ -48,5 +48,10 @@ function showPompier() {
 tabCitoyen.addEventListener("click", showCitoyen);
 tabPompier.addEventListener("click", showPompier);
 
+// Installation sur l'écran d'accueil et ouverture avec un réseau faible.
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch((err) => console.warn("Mode hors ligne indisponible :", err));
+}
+
 // Démarrage : la vue témoin est active par défaut
 initCitoyenView();

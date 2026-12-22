@@ -1,6 +1,6 @@
-import { TYPES, GRAVITES } from "./constants.js";
+import { TYPES, GRAVITES, MODE_DEMO } from "./constants.js";
 import { resizeImage, showToast } from "./utils.js";
-import { addReport } from "./reports.js";
+import { addReport, subscribeToSuivi } from "./reports.js";
 
 const state = {
   type: null,
@@ -11,13 +11,27 @@ const state = {
   sending: false,
 };
 
+// Au-delà de ce délai sans confirmation du serveur, on prévient le témoin au
+// lieu de le laisser attendre : hors réseau, Firestore ne renvoie pas d'erreur.
+const SEND_TIMEOUT_MS = 12000;
+const DAKAR = [14.7167, -17.4677];
+
 const els = {};
+let pending = null;
+let stopSuivi = null;
+const SUIVI_KEY = "alerte-secours-suivi";
+const SUIVI_DUREE_MS = 24 * 60 * 60 * 1000;
+let geoMap = null;
+let geoMarker = null;
 
 export function initCitoyenView() {
   els.geoStrip = document.getElementById("geo-strip");
   els.geoIcon = document.getElementById("geo-icon");
   els.geoText = document.getElementById("geo-text");
   els.geoRetry = document.getElementById("geo-retry");
+  els.geoManual = document.getElementById("geo-manual");
+  els.geoMapWrap = document.getElementById("geo-map-wrap");
+  document.getElementById("demo-note").classList.toggle("hidden", !MODE_DEMO);
   els.typeGrid = document.getElementById("type-grid");
   els.graviteRow = document.getElementById("gravite-row");
   els.description = document.getElementById("description");
@@ -37,7 +51,7 @@ export function initCitoyenView() {
   renderTypes();
   renderGravites();
   bindEvents();
-  acquireLocation();
+  if (!reprendreSuivi()) acquireLocation();
 }
 
 function renderTypes() {
@@ -81,12 +95,18 @@ function renderGravites() {
 
 function bindEvents() {
   els.geoRetry.addEventListener("click", acquireLocation);
+  els.geoManual.addEventListener("click", openGeoMap);
 
   els.photoBtn.addEventListener("click", () => els.photoInput.click());
   els.photoInput.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    state.photo = await resizeImage(file);
+    try {
+      state.photo = await resizeImage(file);
+    } catch {
+      showToast("Cette photo n'a pas pu être lue. Vous pouvez envoyer sans photo.", "error");
+      return;
+    }
     els.photoPreview.src = state.photo;
     els.photoPreviewWrap.classList.remove("hidden");
     els.photoBtn.classList.add("hidden");
@@ -102,6 +122,45 @@ function bindEvents() {
   els.newReportBtn.addEventListener("click", resetForm);
 }
 
+// Position choisie à la main : utile si le GPS est refusé ou imprécis, ou si le
+// témoin n'est plus sur le lieu de l'urgence.
+function openGeoMap() {
+  els.geoMapWrap.classList.remove("hidden");
+  const start = state.coords ? [state.coords.lat, state.coords.lng] : DAKAR;
+  if (!geoMap) {
+    geoMap = L.map("geo-map").setView(start, state.coords ? 16 : 11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(geoMap);
+    geoMap.on("click", (e) => setManual(e.latlng));
+  } else {
+    geoMap.setView(start, state.coords ? 16 : 11);
+  }
+  if (state.coords) placeMarker(start);
+  requestAnimationFrame(() => geoMap.invalidateSize());
+}
+
+function placeMarker(latlng) {
+  if (geoMarker) {
+    geoMarker.setLatLng(latlng);
+    return;
+  }
+  geoMarker = L.marker(latlng, {
+    draggable: true,
+    icon: L.divIcon({ className: "geo-pin", iconSize: [26, 26], iconAnchor: [13, 13] }),
+  }).addTo(geoMap);
+  geoMarker.on("dragend", () => setManual(geoMarker.getLatLng()));
+}
+
+function setManual({ lat, lng }) {
+  state.coords = { lat, lng, precision: 0, manual: true };
+  state.geoStatus = "ok";
+  placeMarker([lat, lng]);
+  updateGeoUI();
+  updateSendState();
+}
+
 function acquireLocation() {
   state.geoStatus = "loading";
   updateGeoUI();
@@ -112,6 +171,7 @@ function acquireLocation() {
   }
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      if (state.coords?.manual) return;
       state.coords = {
         lat: pos.coords.latitude,
         lng: pos.coords.longitude,
@@ -122,6 +182,7 @@ function acquireLocation() {
       updateSendState();
     },
     () => {
+      if (state.coords?.manual) return;
       state.geoStatus = "error";
       updateGeoUI();
       updateSendState();
@@ -139,11 +200,13 @@ function updateGeoUI() {
   } else if (state.geoStatus === "ok") {
     els.geoStrip.classList.add("ok");
     els.geoIcon.innerHTML = '<i data-lucide="map-pin"></i>';
-    els.geoText.textContent = `Position acquise · précision ≈ ${Math.round(state.coords.precision)} m`;
+    els.geoText.textContent = state.coords.manual
+      ? "Position placée sur la carte"
+      : `Position acquise, à ${Math.round(state.coords.precision)} m près`;
   } else {
     els.geoStrip.classList.add("error");
     els.geoIcon.innerHTML = '<i data-lucide="triangle-alert"></i>';
-    els.geoText.textContent = "Localisation refusée ou indisponible";
+    els.geoText.textContent = "Position introuvable. Placez-la sur la carte.";
     els.geoRetry.classList.remove("hidden");
   }
 }
@@ -162,7 +225,8 @@ async function handleSubmit() {
   updateSendState();
 
   try {
-    await addReport({
+    // Un second appui attend le même envoi, pour ne pas créer de doublon.
+    pending ??= addReport({
       type: state.type,
       gravite: state.gravite,
       description: els.description.value.trim(),
@@ -171,13 +235,24 @@ async function handleSubmit() {
       lat: state.coords.lat,
       lng: state.coords.lng,
       precision: Math.round(state.coords.precision || 0),
+      positionManuelle: !!state.coords.manual,
       photo: state.photo || null,
       status: "nouveau",
     });
-    showSuccess();
+    pending.then(showSuccess, () => {});
+    await Promise.race([
+      pending,
+      new Promise((_, reject) => setTimeout(() => reject({ code: "timeout" }), SEND_TIMEOUT_MS)),
+    ]);
   } catch (e) {
     console.error(e);
-    showToast("Erreur d'envoi. Vérifiez la connexion et réessayez.", "error");
+    if (e?.code !== "timeout") pending = null;
+    showToast(
+      e?.code === "timeout"
+        ? "Envoi non confirmé, le réseau est trop faible. Appelez le 18."
+        : "Le signalement n'est pas parti. Appelez le 18.",
+      "error"
+    );
   } finally {
     state.sending = false;
     els.sendBtn.innerHTML = '<i data-lucide="siren"></i> Alerter les sapeurs-pompiers';
@@ -185,13 +260,58 @@ async function handleSubmit() {
   }
 }
 
-function showSuccess() {
+// Le témoin retrouve le suivi de son dernier signalement s'il rouvre la page
+// dans les 24 heures.
+function reprendreSuivi() {
+  try {
+    const { id, le } = JSON.parse(localStorage.getItem(SUIVI_KEY)) || {};
+    if (!id || Date.now() - le > SUIVI_DUREE_MS) return false;
+    showSuccess(id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function afficherEtape(status) {
+  const etapes = ["nouveau", "encours", "traite"];
+  const rang = etapes.indexOf(status);
+  document.querySelectorAll("#suivi li").forEach((li) => {
+    const i = etapes.indexOf(li.dataset.etape);
+    li.classList.toggle("fait", i <= rang);
+    li.classList.toggle("actuel", i === rang);
+  });
+}
+
+function showSuccess(id) {
+  try {
+    if (!localStorage.getItem(SUIVI_KEY)?.includes(id)) localStorage.setItem(SUIVI_KEY, JSON.stringify({ id, le: Date.now() }));
+  } catch {
+    // Stockage refusé : le suivi reste affiché tant que la page est ouverte.
+  }
+  afficherEtape("nouveau");
+  stopSuivi?.();
+  stopSuivi = subscribeToSuivi(
+    id,
+    (s) => (s ? afficherEtape(s.status) : showToast("Ce signalement n'est plus suivi. En cas de danger, appelez le 18.", "error")),
+    () => showToast("Le suivi est interrompu. En cas de danger, appelez le 18.", "error")
+  );
   els.citoyenForm.classList.add("hidden");
   els.sendBar.classList.add("hidden");
   els.citoyenSuccess.classList.remove("hidden");
 }
 
 function resetForm() {
+  pending = null;
+  stopSuivi?.();
+  stopSuivi = null;
+  try {
+    localStorage.removeItem(SUIVI_KEY);
+  } catch {
+    // Rien à effacer.
+  }
+  state.coords = null;
+  els.geoMapWrap.classList.add("hidden");
   state.type = null;
   state.gravite = null;
   state.photo = null;

@@ -1,5 +1,5 @@
 import { TYPES, GRAVITES, STATUTS } from "./constants.js";
-import { timeAgo, escapeHtml } from "./utils.js";
+import { timeAgo, escapeHtml, safePhoto } from "./utils.js";
 import { nearestCaserne } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 
@@ -11,7 +11,8 @@ export function renderReportCard(r) {
   const statutInfo = STATUTS[r.status] || STATUTS.nouveau;
   const graviteInfo = GRAVITES.find((g) => g.id === r.gravite);
   const graviteColor = r.gravite === "grave" ? "#D62828" : r.gravite === "moyenne" ? "#F4A300" : "#4A4E54";
-  const ts = r.clientTimestamp || (r.createdAt?.toMillis ? r.createdAt.toMillis() : Date.now());
+  // Heure du serveur en priorité : celle du téléphone peut être fausse.
+  const ts = r.createdAt?.toMillis ? r.createdAt.toMillis() : Number(r.clientTimestamp) || Date.now();
   const near = Number.isFinite(r.lat) && Number.isFinite(r.lng) ? nearestCaserne(r.lat, r.lng) : null;
 
   const statusButtons = Object.entries(STATUTS)
@@ -39,13 +40,28 @@ export function renderReportCard(r) {
         <span class="badge" style="background:${statutInfo.color}1a;color:${statutInfo.color};border:1px solid ${statutInfo.color}55">${statutInfo.label}</span>
       </div>
 
+      ${
+        r.proche
+          ? `<div class="groupe-box">Peut-être le même événement qu'un signalement reçu ${r.proche.minutes < 1 ? "au même moment" : `${r.proche.minutes} min plus tôt`}, à ${Math.round(r.proche.km * 1000)} m.
+        <button type="button" class="report-group" data-report-id="${r.id}" data-principal="${r.proche.id}">Regrouper</button></div>`
+          : ""
+      }
+      ${
+        r.membres?.length
+          ? `<div class="groupe-box"><b>${r.membres.length + 1} signalements regroupés</b>${r.membres
+              .map((m) => `<div>${escapeHtml(m.description || "Sans description")}${m.telephone ? ", " + escapeHtml(m.telephone) : ""}</div>`)
+              .join("")}
+        <button type="button" class="report-ungroup" data-report-id="${r.id}">Séparer</button></div>`
+          : ""
+      }
+
       <div class="badge-row">
         <span class="badge" style="background:${graviteColor}1a;color:${graviteColor};border:1px solid ${graviteColor}55">${escapeHtml(graviteInfo?.label || "")}</span>
       </div>
 
       ${r.description ? `<p class="report-desc">${escapeHtml(r.description)}</p>` : ""}
 
-      ${r.photo ? `<img class="report-photo" src="${r.photo}" alt="Photo de l'incident" />` : ""}
+      ${safePhoto(r.photo) ? `<img class="report-photo" src="${safePhoto(r.photo)}" alt="Photo de l'incident" />` : ""}
 
       ${
         r.nomTemoin || r.telephone
@@ -68,6 +84,8 @@ export function renderReportCard(r) {
       </div>`
           : ""
       }
+
+      ${r.updatedBy ? `<div class="report-contact">Dernier changement : ${escapeHtml(r.updatedBy)}${r.updatedAt?.toMillis ? ", " + timeAgo(r.updatedAt.toMillis()) : ""}</div>` : ""}
 
       <div class="status-row">${statusButtons}</div>
 

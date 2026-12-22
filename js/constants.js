@@ -1,3 +1,8 @@
+// Passer à false seulement quand une équipe surveille réellement le poste de
+// commandement. Tant que c'est true, le témoin est prévenu qu'il s'agit d'une
+// démonstration.
+export const MODE_DEMO = true;
+
 export const TYPES = [
   { id: "accident", label: "Accident de la route", color: "#D62828", icon: "car-front" },
   { id: "incendie", label: "Incendie", color: "#F4A300", icon: "flame" },
