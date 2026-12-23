@@ -651,7 +651,7 @@ a.brand { color: inherit; text-decoration: none; }
 .accueil-btn.principal { min-height: 120px; font-size: 23px; background: var(--red); border-color: var(--red); color: #fff; }
 .accueil-appel { margin-top: 32px; font-size: 15px; }
 .accueil-appel p { margin: 0 0 10px; }
-.accueil-appel .urgence-call { background: none; border: 2px solid var(--red); color: var(--rouge-vif); }
+.accueil-appel .urgence-call { background: var(--surface); border: 2px solid var(--red); color: var(--rouge-vif); }
 
 /* ---------- Formulaire et fiche d'intervention ---------- */
 .field label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--texte); }
@@ -911,14 +911,19 @@ body[data-vue="signaler"] { background: #B04035; }
 .theme-bascule { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -8px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; }
 .theme-bascule svg.lucide { width: 20px; height: 20px; animation: theme-icone 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes theme-icone { from { transform: rotate(-120deg) scale(0.3); opacity: 0; } }
-body[data-vue="accueil"] .theme-bascule { display: none; }
 .theme-choix { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 16px; background: var(--surface2); }
 .theme-choix > i { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 12px; background: var(--fort); transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
 [data-theme="sombre"] .theme-choix > i { transform: translateX(100%); }
 .theme-choix button { position: relative; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; border: 0; background: none; color: var(--texte2); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .theme-choix button[aria-pressed="true"] { color: var(--fort-texte); }
 .theme-choix svg.lucide { width: 20px; height: 20px; }
-.accueil .theme-choix { margin-top: 32px; }
+/* L'emblème, en filigrane, seulement sur l'accueil. */
+body[data-vue="accueil"]::before { content: ""; position: fixed; z-index: -1; left: 50%; bottom: 58px; width: min(88vw, 48vh, 440px); aspect-ratio: 610 / 640; background: url(../icons/ouverture.webp) center / contain no-repeat; opacity: 0.2; transform: translateX(-50%); animation: accueil-embleme 1.1s cubic-bezier(0.2, 0.8, 0.2, 1); }
+[data-theme="sombre"] body[data-vue="accueil"]::before { opacity: 0.24; }
+@keyframes accueil-embleme { from { opacity: 0; transform: translate(-50%, 5%) scale(0.92); } }
+body[data-vue="accueil"] #view-accueil { display: flex; flex-direction: column; min-height: calc(100dvh - 80px); padding-bottom: 18px; }
+.accueil-note { margin: auto 0 0; padding-top: 24px; text-align: center; font-size: 14px; color: var(--texte2); }
+@media (prefers-reduced-motion: reduce) { body[data-vue="accueil"]::before { animation: none; } }
 .change-theme::view-transition-old(root), .change-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 [data-theme="sombre"] .plan { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.86) saturate(0.7); }
 [data-theme="sombre"] .leaflet-container { background: #1A2026; }
