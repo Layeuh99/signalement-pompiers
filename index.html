@@ -12,7 +12,7 @@
     (function () {
       var t = null;
       try { t = localStorage.getItem("alerte-secours-theme"); } catch (e) {}
-      document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "sombre" : "clair");
+      document.documentElement.dataset.theme = t === "sombre" ? "sombre" : "clair";
     })();
   </script>
   <link rel="manifest" href="manifest.webmanifest" />

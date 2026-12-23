@@ -1,11 +1,10 @@
-// Mode clair ou sombre. Sans choix, l'application suit le réglage du téléphone.
+// Mode clair ou sombre. Sans choix, l'application s'ouvre en clair.
 // Le mode est posé dès le début de la page par le petit script de index.html ;
 // ici, on gère les boutons et le changement.
 import { calme } from "./anim.js";
 
 const CLE = "alerte-secours-theme";
 const racine = document.documentElement;
-const systeme = matchMedia("(prefers-color-scheme: dark)");
 const sombre = () => racine.dataset.theme === "sombre";
 
 function appliquer(theme) {
@@ -49,15 +48,6 @@ export function initTheme() {
     if (choix) return choisir(choix.dataset.themeChoix, choix);
     const bascule = e.target.closest("[data-theme-bascule]");
     if (bascule) choisir(sombre() ? "clair" : "sombre", bascule);
-  });
-  systeme.addEventListener("change", () => {
-    let choix = null;
-    try {
-      choix = localStorage.getItem(CLE);
-    } catch {
-      // Rien d'enregistré.
-    }
-    if (!choix) appliquer(systeme.matches ? "sombre" : "clair");
   });
   appliquer(racine.dataset.theme || "clair");
 }
