@@ -275,38 +275,51 @@
     </form>
   </dialog>
 
-  <dialog id="equipe" class="fiche equipe" aria-labelledby="equipe-titre">
-    <div class="equipe-tete">
-      <h2 id="equipe-titre">Gestion des comptes</h2>
-      <button type="button" class="equipe-croix" data-fermer aria-label="Fermer"><i data-lucide="x"></i></button>
+  <dialog id="equipe" class="eq" aria-labelledby="equipe-titre">
+    <div class="eq-fond">
+      <header class="eq-entete">
+        <h2 id="equipe-titre" aria-label="L'équipe de secours"></h2>
+        <button type="button" class="eq-croix" id="equipe-fermer" aria-label="Fermer"><i data-lucide="x"></i></button>
+      </header>
+      <div class="eq-corps">
+        <aside>
+          <section id="equipe-garde" class="eq-garde" aria-live="polite"></section>
+          <section id="equipe-ajout" class="eq-ajout">
+            <button type="button" id="equipe-ouvrir" aria-expanded="false" aria-controls="equipe-form"><span><i data-lucide="plus"></i></span> Ajouter un compte</button>
+            <div class="eq-pli" inert><div>
+              <form id="equipe-form">
+                <div id="equipe-saisie">
+                  <label for="equipe-nom">Nom</label>
+                  <input type="text" id="equipe-nom" maxlength="100" autocomplete="off" required />
+                  <label for="equipe-email">Adresse mail</label>
+                  <input type="email" id="equipe-email" maxlength="200" autocomplete="off" required />
+                  <fieldset class="eq-choix">
+                    <legend>Fonction</legend>
+                    <label><input type="radio" name="equipe-role" value="pompier" checked /><span><i data-lucide="flame"></i><b>Pompier</b><small>Reçoit et traite les alertes</small></span></label>
+                    <label><input type="radio" name="equipe-role" value="surveillant" /><span><i data-lucide="shield-check"></i><b>Surveillant</b><small>Prend la garde et arrête l'alarme</small></span></label>
+                  </fieldset>
+                  <button type="submit" id="equipe-valider" class="eq-noir">Ajouter et envoyer le mail</button>
+                </div>
+                <div id="equipe-relire" class="hidden">
+                  <p>Cette adresse est-elle correcte ?</p>
+                  <b id="equipe-adresse"></b>
+                  <p>Une faute de frappe donnerait l'accès à un inconnu.</p>
+                  <button type="button" id="equipe-confirmer" class="eq-noir">Oui, envoyer le mail</button>
+                  <button type="button" id="equipe-corriger" class="membre-btn">Corriger</button>
+                </div>
+              </form>
+            </div></div>
+          </section>
+        </aside>
+        <div class="eq-principal">
+          <div id="equipe-filtres" class="eq-cles" role="group" aria-label="Filtrer les comptes"></div>
+          <div class="eq-recherche"><i data-lucide="search"></i><input type="search" id="equipe-recherche" placeholder="Rechercher un nom ou une adresse" aria-label="Rechercher un compte" autocomplete="off" /></div>
+          <ul id="equipe-liste" class="eq-liste"></ul>
+        </div>
+      </div>
     </div>
-    <details id="equipe-ajout">
-      <summary><i data-lucide="user-plus"></i> Ajouter un pompier</summary>
-      <form id="equipe-form">
-        <p>Il reçoit un mail avec un lien pour choisir son mot de passe. Son adresse mail lui sert d'identifiant.</p>
-        <div class="field">
-          <label for="equipe-nom">Nom du pompier</label>
-          <input type="text" id="equipe-nom" maxlength="100" autocomplete="off" required />
-        </div>
-        <div class="field">
-          <label for="equipe-email">Adresse mail</label>
-          <input type="email" id="equipe-email" maxlength="200" autocomplete="off" required />
-        </div>
-        <div class="field">
-          <label for="equipe-role">Fonction</label>
-          <select id="equipe-role">
-            <option value="pompier">Pompier : reçoit et traite les alertes</option>
-            <option value="surveillant">Surveillant : prend aussi la garde et arrête l'alarme</option>
-          </select>
-        </div>
-        <button type="submit" id="equipe-valider" class="send-btn">Ajouter et envoyer le mail</button>
-      </form>
-    </details>
-    <p id="equipe-erreur" class="fiche-erreur" role="alert"></p>
-    <p id="equipe-info" class="oubli-info" role="status"></p>
-    <input type="search" id="equipe-recherche" placeholder="Rechercher un nom ou une adresse mail" aria-label="Rechercher un compte" autocomplete="off" />
-    <div id="equipe-filtres" class="equipe-filtres"></div>
-    <ul id="equipe-liste" class="equipe-liste"></ul>
+    <p id="equipe-info" class="eq-info" role="status"></p>
+    <p id="equipe-erreur" class="eq-info eq-erreur" role="alert"></p>
   </dialog>
 
   <dialog id="garde-dialogue" class="fiche" aria-labelledby="garde-titre">

@@ -13,7 +13,7 @@ import { initGarde, suivreGarde, quitterGarde, afficherGarde, jeSuisDeGarde, peu
 import { auth } from "./auth.js";
 import { surveillerSession, sessionExpiree, noterActivite } from "./session.js";
 import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
-import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, ROLES, messageErreur } from "./equipe.js";
+import { initEquipe, fermerEquipe, afficherMembres, suivreProfil, noterConnexion, estActif, estAdmin, ROLES, messageErreur } from "./equipe.js";
 
 const state = {
   reports: [], // tous les signalements reçus
@@ -55,7 +55,7 @@ export async function initPompierView() {
   initFiche();
   definirAuteurVue(() => (peutArreter() ? monNom() : null));
   initAlarme({ ouvrir: ouvrirAlerte, marquer, peutArreter, activer: () => sonActif() || toggleAlerts() });
-  initGarde({ surChangement: afficherAlarme, sonActif, activerSon: () => sonActif() || toggleAlerts() });
+  initGarde({ surChangement: () => (afficherAlarme(), afficherMembres()), sonActif, activerSon: () => sonActif() || toggleAlerts() });
   initEquipe();
   els.equipeBtn = document.getElementById("equipe-btn");
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);

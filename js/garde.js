@@ -22,6 +22,7 @@ let sonActif = () => false;
 const peutGarder = () => moi?.role === "surveillant" || moi?.role === "admin";
 export const jeSuisDeGarde = () => !!garde?.uid && garde.uid === moi?.uid;
 export const peutArreter = () => moi?.role === "admin" || (moi?.role === "surveillant" && jeSuisDeGarde());
+export const quiGarde = () => garde;
 export const monNom = () => moi?.nom || "";
 
 export function initGarde(o) {
