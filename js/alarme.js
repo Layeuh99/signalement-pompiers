@@ -2,6 +2,7 @@
 // activées, jusqu'à ce que le surveillant de garde ou le super admin appuie sur
 // « J'ai vu l'alerte ». Changer le statut ne l'arrête pas si l'on n'a pas ce droit.
 import { TYPES, dangerDe, rangDanger } from "./constants.js";
+import { iconeType, TRIANGLE } from "./icones.js";
 import { heure } from "./groupes.js";
 import { escapeHtml, timeAgo } from "./utils.js";
 
@@ -146,8 +147,8 @@ export function afficher() {
       .map((r) => {
         const type = TYPES.find((t) => t.id === r.type)?.label || "Urgence";
         return `<li><button type="button" class="alarme-voir" data-voir="${r.id}" ${r.corbeille ? "disabled" : ""}>
-          <b>${escapeHtml(type)}</b>
-          <span>${[dangerDe(r).fiche, r.repere, r.corbeille && "mise à la corbeille"].filter(Boolean).map(escapeHtml).join(", ")}</span>
+          <b>${iconeType(r.type)}${escapeHtml(type)}</b>
+          <span>${dangerDe(r).id === "oui" ? TRIANGLE : ""}${[dangerDe(r).fiche, r.repere, r.corbeille && "mise à la corbeille"].filter(Boolean).map(escapeHtml).join(", ")}</span>
           <small data-heure="${heure(r)}">${timeAgo(heure(r))}</small></button>
           ${droit ? `<button type="button" class="alarme-vu" data-vu="${r.id}">J'ai vu l'alerte</button>` : ""}</li>`;
       })

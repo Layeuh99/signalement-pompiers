@@ -1,5 +1,6 @@
 // Statistiques du poste de commandement et export pour un SIG.
 import { TYPES, STATUTS, dangerDe } from "./constants.js";
+import { iconeType, TRIANGLE } from "./icones.js";
 import { CASERNES, caserneDe } from "./casernes.js";
 import { escapeHtml, timeAgo } from "./utils.js";
 import { heure, parGravite } from "./groupes.js";
@@ -303,13 +304,13 @@ function afficherVeille() {
   if (!onglets.includes(r)) onglets[onglets.length - 1] = r;
   el.innerHTML = `
     <div class="tb-veille-tete"><h3>En ce moment</h3>
-      ${onglets.length > 1 ? `<div class="tb-onglets">${onglets.map((x) => `<button type="button" data-veille="${x.id}" aria-pressed="${x === r}" aria-label="${escapeHtml(libelle(TYPES, x.type) || "Urgence")}, ${timeAgo(heure(x))}"><i data-lucide="${(TYPES.find((t) => t.id === x.type) || TYPES.at(-1)).icon}"></i></button>`).join("")}</div>` : ""}
+      ${onglets.length > 1 ? `<div class="tb-onglets">${onglets.map((x) => `<button type="button" data-veille="${x.id}" aria-pressed="${x === r}" aria-label="${escapeHtml(libelle(TYPES, x.type) || "Urgence")}, ${timeAgo(heure(x))}">${iconeType(x.type)}</button>`).join("")}</div>` : ""}
     </div>
     <div class="tb-alerte ${r.status === "nouveau" ? "vif" : ""}">
-      <span class="tb-pastille"><i data-lucide="${type.icon}"></i></span>
+      <span class="tb-pastille" style="--c:${type.color}">${iconeType(type.id)}</span>
       <div><b>${escapeHtml(type.label)}</b><span>${timeAgo(heure(r))}</span></div>
     </div>
-    <p class="tb-danger-texte ${dangerDe(r).id}">${dangerDe(r).fiche}</p>
+    <p class="tb-danger-texte ${dangerDe(r).id}">${dangerDe(r).id === "oui" ? TRIANGLE : ""}${dangerDe(r).fiche}</p>
     ${r.repere || r.description ? `<p class="tb-texte">${escapeHtml(r.repere || r.description)}</p>` : ""}
     <ol class="tb-piste">${ETAPES.map((id, i) => `<li class="${i <= etape ? "fait" : ""} ${i === etape ? "actuel" : ""}">${STATUTS[id].label}</li>`).join("")}</ol>
     ${near ? `<p class="tb-proche"><i data-lucide="siren"></i><span>${near.affectee ? "Caserne affectée" : "Caserne la plus proche"}<b>${escapeHtml(near.caserne.name)}</b></span></p>` : ""}

@@ -250,3 +250,7 @@ Repris de la version ArcGIS Online (Survey123 et Experience Builder) :
 
 Les listes sont dans `js/constants.js`. Un nouveau type ou statut doit aussi être
 ajouté à `firestore.rules`. Liens directs : `#signaler` et `#pompiers`.
+
+## Icônes
+
+Types d'urgence : [Font Awesome Free 7](https://fontawesome.com) (CC BY 4.0) et [Material Design Icons](https://pictogrammers.com) (Apache 2.0). Autres icônes : [Lucide](https://lucide.dev) (ISC). Les dessins sont dans `js/icones.js`. Le triangle rouge est réservé aux alertes avec des personnes en danger ; ce n'est pas un panneau officiel.

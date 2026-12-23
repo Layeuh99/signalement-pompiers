@@ -4,14 +4,14 @@
 export const MODE_DEMO = true;
 
 export const TYPES = [
-  { id: "incendie", label: "Incendie", color: "#C2410C", icon: "flame" },
-  { id: "accident", label: "Accident de la route", color: "#D62828", icon: "car-front" },
-  { id: "malaise", label: "Personne blessée ou malaise", color: "#7A4CA0", icon: "stethoscope" },
-  { id: "inondation", label: "Inondation", color: "#1E6091", icon: "waves" },
-  { id: "effondrement", label: "Effondrement de bâtiment", color: "#7C5A3A", icon: "building-2" },
-  { id: "gaz", label: "Fuite de gaz", color: "#8A6D00", icon: "wind" },
-  { id: "noyade", label: "Noyade", color: "#0F766E", icon: "life-buoy" },
-  { id: "autre", label: "Autre urgence", color: "#4A4E54", icon: "triangle-alert" },
+  { id: "incendie", label: "Incendie", color: "#C2410C" },
+  { id: "accident", label: "Accident de la route", color: "#D62828" },
+  { id: "malaise", label: "Personne blessée ou malaise", color: "#7A4CA0" },
+  { id: "inondation", label: "Inondation", color: "#1E6091" },
+  { id: "effondrement", label: "Effondrement de bâtiment", color: "#7C5A3A" },
+  { id: "gaz", label: "Fuite de gaz", color: "#8A6D00" },
+  { id: "noyade", label: "Noyade", color: "#0F766E" },
+  { id: "autre", label: "Autre urgence", color: "#4A4E54" },
 ];
 
 // « Y a-t-il des personnes blessées ou en danger ? »

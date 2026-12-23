@@ -1,4 +1,5 @@
 import { TYPES, DANGERS, STATUTS, MODE_DEMO } from "./constants.js";
+import { iconeType } from "./icones.js";
 import { resizeImage, showToast } from "./utils.js";
 import { addReport, subscribeToSuivi } from "./reports.js";
 
@@ -53,7 +54,7 @@ export function initCitoyenView() {
   });
 
   // Mêmes choix et même ordre que le formulaire Survey123.
-  rendreChoix(els.typeGrid, "type", TYPES.map((t) => ({ id: t.id, label: t.id === "autre" ? "Autre" : t.label })));
+  rendreChoix(els.typeGrid, "type", TYPES.map((t) => ({ id: t.id, label: t.id === "autre" ? "Autre" : t.label, color: t.color })));
   rendreChoix(els.dangerRow, "danger", ["oui", "non", "nsp"].map((id) => DANGERS.find((d) => d.id === id)));
   bindEvents();
   const id = suiviEnCours();
@@ -63,7 +64,7 @@ export function initCitoyenView() {
 
 function rendreChoix(conteneur, nom, choix) {
   conteneur.innerHTML = choix
-    .map((c) => `<label class="choix-carte"><input type="radio" name="${nom}" value="${c.id}" /><span>${c.label}</span></label>`)
+    .map((c) => `<label class="choix-carte"><input type="radio" name="${nom}" value="${c.id}" />${nom === "type" ? `<i class="choix-icone" style="--c:${c.color}">${iconeType(c.id)}</i>` : ""}<span>${c.label}</span></label>`)
     .join("");
   conteneur.addEventListener("change", (e) => {
     state[nom] = e.target.value;

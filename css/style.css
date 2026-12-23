@@ -325,7 +325,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--texte); }
 }
 
 .map-marker-pin > span { display: block; transform: rotate(-45deg); }
-.map-marker-pin svg.lucide { width: 16px; height: 16px; color: #fff; }
+.map-marker-pin svg.lucide { width: 19px; height: 19px; color: #fff; }
 
 .caserne-marker-pin {
   width: 28px;
@@ -1018,9 +1018,8 @@ div.al-tete { cursor: default; }
 .al-tete:focus-visible { outline-offset: -4px; border-radius: 22px; }
 .al-icone { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
 [data-theme="sombre"] .al-icone { background: color-mix(in srgb, var(--c) 42%, transparent); color: color-mix(in srgb, var(--c) 30%, #fff); }
-.al-icone svg.lucide { width: 24px; height: 24px; }
-.al.oui .al-icone { background: var(--red); color: #fff; }
-.al.oui.clos .al-icone { background: var(--surface2); color: var(--texte2); }
+.al-icone svg.lucide { width: 29px; height: 29px; }
+.al.clos .al-icone { background: var(--surface2); color: var(--texte2); }
 .al.oui:has(.al-statut.nouveau) .al-icone::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--red); animation: eq-onde 2s ease-out infinite; }
 .al-nom { flex: 1; min-width: 0; }
 .al-nom b { display: block; font-size: 17px; line-height: 1.25; }
@@ -1209,8 +1208,7 @@ b[data-texte] i { font-style: normal; }
 .tb-onglets svg.lucide { width: 18px; height: 18px; }
 .tb-onglets button[aria-pressed="true"] { background: #fff; color: #1C1F23; }
 .tb-alerte { display: flex; align-items: center; gap: 16px; }
-.tb-pastille { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--red); font-size: 26px; }
-.tb-alerte:not(.vif) .tb-pastille { background: var(--bleu); }
+.tb-pastille { position: relative; flex: none; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: var(--c); font-size: 32px; }
 .tb-alerte.vif .tb-pastille::before, .tb-alerte.vif .tb-pastille::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #FF6B5E; animation: tb-radar 2.4s ease-out infinite; }
 .tb-alerte.vif .tb-pastille::after { animation-delay: 1.2s; }
 @keyframes tb-radar { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.8); opacity: 0; } }
@@ -1401,3 +1399,13 @@ b[data-texte] i { font-style: normal; }
 @media (max-width: 959px) { .connexion { min-height: calc(100vh - 116px); } }
 @media (max-height: 620px) and (max-width: 959px) { .cx-scene { height: 210px; } .cx-texte p, .cx-texte > img { display: none; } .cx-textes { bottom: 48px; } }
 @media (prefers-reduced-motion: reduce) { .connexion *, #pompier-login-form { animation: none !important; transition: none !important; } }
+
+/* ---------- Icônes des urgences et triangle « personnes en danger » ---------- */
+.triangle-danger { flex: none; display: inline-block; width: 21px; height: 19px; margin-right: 6px; vertical-align: -4px; }
+.map-marker .triangle-danger { position: absolute; top: -9px; right: -11px; margin: 0; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
+.al-icone .triangle-danger { position: absolute; z-index: 1; right: -7px; bottom: -4px; width: 24px; height: 22px; margin: 0; }
+.map-legend-row .triangle-danger { margin: 0 0 0 4px; }
+.alarme-voir b svg.lucide { width: 22px; height: 22px; margin-right: 8px; vertical-align: -4px; }
+.choix-icone { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
+.choix-icone svg.lucide { width: 25px; height: 25px; }
+[data-theme="sombre"] .choix-icone { background: color-mix(in srgb, var(--c) 42%, transparent); color: color-mix(in srgb, var(--c) 30%, #fff); }

@@ -1,9 +1,9 @@
 // Garde une copie de l'application pour qu'elle s'ouvre avec un réseau faible.
 // Le réseau passe toujours en premier : une mise à jour du site est visible au
 // chargement suivant. Les données Firebase ne passent pas par ce cache.
-const CACHE = "alerte-secours-v22";
+const CACHE = "alerte-secours-v23";
 const FICHIERS = ["./", "index.html", "css/style.css", "icons/ouverture.webp", "css/vendor-leaflet.css", "js/vendor/lucide.min.js", "js/vendor/leaflet.js",
-  ...["app", "citoyen", "pompier", "constants", "utils", "reports", "auth", "firebase-config", "map", "reportCard", "casernes", "routing", "tomtom-config", "groupes", "stats", "actions", "fiche", "equipe", "photos", "session", "alarme", "garde", "anim", "theme"].map((f) => `js/${f}.js`)];
+  ...["app", "citoyen", "pompier", "constants", "utils", "reports", "auth", "firebase-config", "map", "reportCard", "casernes", "routing", "tomtom-config", "groupes", "stats", "actions", "fiche", "equipe", "photos", "session", "alarme", "garde", "anim", "theme", "icones"].map((f) => `js/${f}.js`)];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));

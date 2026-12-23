@@ -1,4 +1,5 @@
 import { TYPES, DANGERS, dangerDe, estClos, rangDanger } from "./constants.js";
+import { iconeType, TRIANGLE } from "./icones.js";
 import { bindReportActions } from "./actions.js";
 import { renderReportCard, basculerPlus, updateCaserneDistance } from "./reportCard.js";
 import { CASERNES, caserneDe, nomCaserne } from "./casernes.js";
@@ -88,9 +89,9 @@ function addLegendControl(map) {
       </button>
       <div class="map-legend-body">
         <div class="map-legend-title">Personnes en danger</div>
-        ${DANGERS.map((d) => `<div class="map-legend-row"><span class="map-legend-swatch" style="background:${d.color}"></span> ${d.label}</div>`).join("")}
+        ${DANGERS.map((d) => `<div class="map-legend-row"><span class="map-legend-swatch" style="background:${d.color}"></span> ${d.label}${d.id === "oui" ? TRIANGLE : ""}</div>`).join("")}
         <div class="map-legend-title">Type d'urgence</div>
-        ${TYPES.map((t) => `<div class="map-legend-row"><i data-lucide="${t.icon}"></i> ${t.label}</div>`).join("")}
+        ${TYPES.map((t) => `<div class="map-legend-row">${iconeType(t.id)} ${t.label}</div>`).join("")}
         <div class="map-legend-title">Autres éléments</div>
         <div class="map-legend-row"><i data-lucide="siren"></i> Caserne (contour en tirets : position approximative)</div>
         <div class="map-legend-row"><span class="map-legend-line"></span> Itinéraire routier</div>
@@ -185,7 +186,7 @@ function buildIcon(r) {
   const typeInfo = TYPES.find((t) => t.id === r.type) || TYPES[TYPES.length - 1];
   return L.divIcon({
     className: "map-marker",
-    html: `<span class="map-marker-pin" style="background:${dangerDe(r).color}"><span><i data-lucide="${typeInfo.icon}"></i></span></span>`,
+    html: `<span class="map-marker-pin" style="background:${dangerDe(r).color}"><span>${iconeType(typeInfo.id)}</span></span>${dangerDe(r).id === "oui" ? TRIANGLE : ""}`,
     iconSize: [32, 32],
     iconAnchor: [16, 32],
     popupAnchor: [0, -28],

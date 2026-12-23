@@ -1,4 +1,5 @@
 import { TYPES, STATUTS, dangerDe, estClos } from "./constants.js";
+import { iconeType, TRIANGLE } from "./icones.js";
 import { timeAgo, escapeHtml } from "./utils.js";
 import { blocPhoto } from "./photos.js";
 import { caserneDe, nomCaserne } from "./casernes.js";
@@ -36,7 +37,7 @@ export function renderReportCard(r, { admin = false, bulle = false } = {}) {
   const id = r.id;
 
   const ligne = `
-    <span class="al-icone" style="--c:${type.color}"><i data-lucide="${type.icon}"></i></span>
+    <span class="al-icone" style="--c:${type.color}">${iconeType(type.id)}${danger.id === "oui" ? TRIANGLE : ""}</span>
     <span class="al-nom"><b>${escapeHtml(type.label)}</b><small><em class="${danger.id}">${danger.id === "non" ? "Pas de danger signalé" : danger.fiche}</em></small></span>
     <span class="al-droite">${r.corbeille ? "" : `<span class="al-statut ${r.status}">${statut.label}</span>`}<span data-heure="${t}">${timeAgo(t)}</span></span>`;
   const tete = bulle
