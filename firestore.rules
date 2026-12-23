@@ -13,6 +13,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/pompiers/$(request.auth.uid))
         && fichePompier().get('actif', true) == true;
     }
+    // Surveillant ou super admin : peut prendre la garde.
+    function peutGarder() {
+      return estPompier() && fichePompier().get('role', '') in ['surveillant', 'admin'];
+    }
+    // Arrêter l'alarme : le super admin, ou le surveillant qui est de garde.
+    function peutArreter() {
+      return estAdmin() || (peutGarder()
+        && get(/databases/$(database)/documents/garde/actuelle).data.uid == request.auth.uid);
+    }
     // Le rôle "admin" ne se donne que dans la console Firebase.
     function estAdmin() {
       return estPompier() && fichePompier().get('role', '') == 'admin';
@@ -64,6 +73,15 @@ service cloud.firestore {
         || (d.corbeille is bool && d.corbeillePar == request.auth.token.email && d.corbeilleLe == request.time);
     }
 
+    // « J'ai vu l'alerte » : une seule fois, au nom de son auteur, avec l'heure du serveur.
+    function vueSignee() {
+      let d = request.resource.data;
+      return !d.diff(resource.data).affectedKeys().hasAny(['vuPar', 'vuNom', 'vuLe'])
+        || (peutArreter() && resource.data.get('vuLe', null) == null
+          && d.vuPar == request.auth.token.email && d.vuNom == fichePompier().get('nom', '')
+          && d.vuLe == request.time);
+    }
+
     match /reports/{reportId} {
       // Un témoin signale sans compte, avec des champs contrôlés.
       allow create: if signalementValide();
@@ -76,8 +94,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['status', 'groupe', 'caserne', 'observations', 'affecteLe', 'enrouteLe',
                        'surplaceLe', 'clotureLe', 'updatedBy', 'updatedAt',
-                       'corbeille', 'corbeillePar', 'corbeilleLe'])
-        && corbeilleSignee()
+                       'corbeille', 'corbeillePar', 'corbeilleLe', 'vuPar', 'vuNom', 'vuLe'])
+        && corbeilleSignee() && vueSignee()
         && heureServeur('affecteLe') && heureServeur('enrouteLe')
         && heureServeur('surplaceLe') && heureServeur('clotureLe')
         && request.resource.data.get('caserne', '') is string && request.resource.data.get('caserne', '').size() <= 40
@@ -118,6 +136,67 @@ service cloud.firestore {
       allow delete: if estAdmin();
     }
 
+    // La garde en cours. Un seul document : une seule personne de garde.
+    match /garde/{id} {
+      function nouvelle() { return request.resource.data; }
+      function libre() { return resource == null || resource.data.uid == ''; }
+      // Chaque prise ou fin de garde s'inscrit dans l'historique, dans le même envoi.
+      function inscrite() {
+        return nouvelle().keys().hasOnly(['uid', 'nom', 'depuis', 'vers', 'versNom', 'entree'])
+          && nouvelle().depuis == request.time
+          && nouvelle().vers == '' && nouvelle().versNom == ''
+          && nouvelle().entree is string
+          && !exists(/databases/$(database)/documents/gardes/$(nouvelle().entree))
+          && existsAfter(/databases/$(database)/documents/gardes/$(nouvelle().entree));
+      }
+      function prise() {
+        return peutGarder() && inscrite()
+          && nouvelle().uid == request.auth.uid && nouvelle().nom == fichePompier().get('nom', '')
+          && (libre() || resource.data.vers == request.auth.uid || estAdmin());
+      }
+      function fin() {
+        return estAdmin() && inscrite() && nouvelle().uid == '' && nouvelle().nom == '';
+      }
+      function demandeSeule() {
+        return nouvelle().diff(resource.data).affectedKeys().hasOnly(['vers', 'versNom']);
+      }
+      function collegue() {
+        return get(/databases/$(database)/documents/pompiers/$(nouvelle().vers)).data;
+      }
+      function proposee() {
+        return peutGarder() && demandeSeule() && resource.data.uid == request.auth.uid
+          && nouvelle().vers is string && nouvelle().vers != '' && nouvelle().vers != request.auth.uid
+          && collegue().get('actif', true) == true
+          && collegue().get('role', '') in ['surveillant', 'admin']
+          && nouvelle().versNom == collegue().get('nom', '');
+      }
+      // Refus par le collègue, ou annulation par la personne de garde.
+      function retiree() {
+        return estPompier() && demandeSeule() && nouvelle().vers == '' && nouvelle().versNom == ''
+          && (resource.data.vers == request.auth.uid || resource.data.uid == request.auth.uid);
+      }
+      allow get: if estPompier();
+      allow create: if id == 'actuelle' && prise();
+      allow update: if prise() || fin() || proposee() || retiree();
+      allow delete: if false;
+    }
+
+    // Historique des gardes : on ajoute, on ne modifie jamais.
+    match /gardes/{entree} {
+      function actuelle() { return /databases/$(database)/documents/garde/actuelle; }
+      allow read: if peutGarder();
+      allow create: if peutGarder()
+        && request.resource.data.keys().hasOnly(['type', 'uid', 'nom', 'de', 'par', 'heure'])
+        && request.resource.data.type in ['prise', 'releve', 'fin']
+        && request.resource.data.heure == request.time
+        && request.resource.data.par == fichePompier().get('nom', '')
+        && request.resource.data.de == (exists(actuelle()) ? get(actuelle()).data.nom : '')
+        && getAfter(actuelle()).data.entree == entree
+        && getAfter(actuelle()).data.uid == request.resource.data.uid
+        && getAfter(actuelle()).data.nom == request.resource.data.nom;
+      allow update, delete: if false;
+    }
+
     match /pompiers/{uid} {
       function nomValide() {
         return request.resource.data.nom is string
@@ -127,12 +206,13 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys();
       }
       allow get: if (request.auth != null && request.auth.uid == uid) || estAdmin();
-      allow list: if estAdmin();
+      // Un surveillant voit les autres surveillants, pour leur passer la garde.
+      allow list: if estAdmin() || (peutGarder() && resource.data.role in ['surveillant', 'admin']);
       // L'administrateur ajoute des pompiers, jamais d'autres administrateurs.
       allow create: if estAdmin() && nomValide()
         && request.resource.data.keys().hasOnly(['nom', 'email', 'role', 'actif', 'creeLe', 'creePar'])
         && request.resource.data.email is string && request.resource.data.email.size() <= 200
-        && request.resource.data.role == 'pompier'
+        && request.resource.data.role in ['pompier', 'surveillant']
         && request.resource.data.actif == true
         && request.resource.data.creeLe == request.time
         && request.resource.data.creePar == request.auth.token.email;
@@ -140,7 +220,8 @@ service cloud.firestore {
       // Un compte supprimé est forcément désactivé. Chacun note seulement
       // l'heure de sa propre connexion.
       allow update: if (estAdmin() && resource.data.get('role', '') != 'admin' && nomValide()
-          && champsModifies().hasOnly(['nom', 'actif', 'supprime'])
+          && champsModifies().hasOnly(['nom', 'actif', 'supprime', 'role'])
+          && request.resource.data.get('role', 'pompier') in ['pompier', 'surveillant']
           && request.resource.data.actif is bool
           && request.resource.data.get('supprime', false) is bool
           && !(request.resource.data.actif && request.resource.data.get('supprime', false)))

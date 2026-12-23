@@ -201,6 +201,8 @@
           <span>Connecté : <b id="session-nom"></b></span>
           <button id="pompier-logout-btn" type="button" class="link-btn">Se déconnecter ou changer de compte</button>
         </div>
+        <div id="garde" class="garde"></div>
+        <div id="alarme" class="alarme hidden"></div>
         <div class="pompier-toolbar">
           <div class="filters" id="filters"></div>
           <div class="toolbar-actions">
@@ -290,6 +292,13 @@
           <label for="equipe-email">Adresse mail</label>
           <input type="email" id="equipe-email" maxlength="200" autocomplete="off" required />
         </div>
+        <div class="field">
+          <label for="equipe-role">Fonction</label>
+          <select id="equipe-role">
+            <option value="pompier">Pompier : reçoit et traite les alertes</option>
+            <option value="surveillant">Surveillant : prend aussi la garde et arrête l'alarme</option>
+          </select>
+        </div>
         <button type="submit" id="equipe-valider" class="send-btn">Ajouter et envoyer le mail</button>
       </form>
     </details>
@@ -298,6 +307,15 @@
     <input type="search" id="equipe-recherche" placeholder="Rechercher un nom ou une adresse mail" aria-label="Rechercher un compte" autocomplete="off" />
     <div id="equipe-filtres" class="equipe-filtres"></div>
     <ul id="equipe-liste" class="equipe-liste"></ul>
+  </dialog>
+
+  <dialog id="garde-dialogue" class="fiche" aria-labelledby="garde-titre">
+    <div class="equipe-tete">
+      <h2 id="garde-titre"></h2>
+      <button type="button" class="equipe-croix" data-fermer aria-label="Fermer"><i data-lucide="x"></i></button>
+    </div>
+    <p id="garde-aide"></p>
+    <ul id="garde-choix" class="equipe-liste garde-liste"></ul>
   </dialog>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>

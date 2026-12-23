@@ -87,6 +87,18 @@ firebase deploy --only hosting
 
 ---
 
+## Garde et alarme
+
+- **Pompier** : reçoit et traite les alertes. Il peut couper le son sur son appareil, pas arrêter l'alarme des autres.
+- **Surveillant** : prend la garde. Pendant sa garde, il arrête l'alarme pour tout le monde avec « J'ai vu l'alerte ».
+- **Super admin** : nomme les surveillants dans « Gérer les comptes », arrête l'alarme et peut reprendre la garde à tout moment.
+
+L'alarme sonne en boucle sur chaque appareil où « Activer les alertes » a été touché, tant que l'application est ouverte. Un téléphone verrouillé peut couper le son : le poste de garde doit être un ordinateur ou une tablette branchés, écran allumé.
+
+Collections Firestore : `garde/actuelle` (qui est de garde), `gardes` (historique, non modifiable). Le signalement garde `vuPar`, `vuNom` et `vuLe`.
+
+---
+
 ## Structure du projet
 
 ```

@@ -82,6 +82,23 @@ export function subscribeToReports(jours, onChange, onError) {
   return arreter;
 }
 
+// Qui a le droit d'arrêter l'alarme signe qu'il a vu l'alerte, soit par le bouton
+// du bandeau, soit en traitant le signalement. auteur() renvoie son nom, ou null.
+let auteurVue = () => null;
+export const definirAuteurVue = (fn) => (auteurVue = fn);
+const vue = (r) => {
+  const nom = r.vuLe ? null : auteurVue();
+  return nom === null ? {} : { vuPar: auth.currentUser?.email || "", vuNom: nom, vuLe: serverTimestamp() };
+};
+
+export async function marquerVues(reports) {
+  for (let i = 0; i < reports.length; i += 100) {
+    const batch = writeBatch(db);
+    reports.slice(i, i + 100).forEach((r) => batch.update(doc(db, REPORTS_COLLECTION, r.id), { ...vue(r), ...signature() }));
+    await batch.commit();
+  }
+}
+
 const signature = () => ({ updatedBy: auth.currentUser?.email || "", updatedAt: serverTimestamp() });
 
 // Change le statut d'un signalement et de ceux qui lui sont rattachés. L'heure
@@ -89,7 +106,7 @@ const signature = () => ({ updatedBy: auth.currentUser?.email || "", updatedAt: 
 export async function updateReportStatus(report, status) {
   const batch = writeBatch(db);
   [report, ...(report.membres || [])].forEach((r) => {
-    const champs = { status, ...signature() };
+    const champs = { status, ...vue(r), ...signature() };
     const { champ } = STATUTS[status];
     if (champ && !r[champ]) champs[champ] = serverTimestamp();
     batch.update(doc(db, REPORTS_COLLECTION, r.id), champs);
@@ -102,9 +119,9 @@ export async function updateReportStatus(report, status) {
 // nouveau signalement le fait passer au statut "Affecté".
 export async function enregistrerFiche(report, { caserne, observations }) {
   const batch = writeBatch(db);
-  batch.update(doc(db, REPORTS_COLLECTION, report.id), { caserne, observations, ...signature() });
+  batch.update(doc(db, REPORTS_COLLECTION, report.id), { caserne, observations, ...vue(report), ...signature() });
   await batch.commit();
-  if (caserne && report.status === "nouveau") await updateReportStatus(report, "affecte");
+  if (caserne && report.status === "nouveau") await updateReportStatus({ ...report, vuLe: report.vuLe || auteurVue() !== null }, "affecte");
 }
 
 // Rattache un signalement (et ses propres rattachés) à un signalement
@@ -112,7 +129,7 @@ export async function enregistrerFiche(report, { caserne, observations }) {
 export async function groupReports(report, principal) {
   const batch = writeBatch(db);
   [report, ...(report.membres || [])].forEach((r) => {
-    batch.update(doc(db, REPORTS_COLLECTION, r.id), { groupe: principal.id, status: principal.status, ...signature() });
+    batch.update(doc(db, REPORTS_COLLECTION, r.id), { groupe: principal.id, status: principal.status, ...vue(r), ...signature() });
     batch.set(doc(db, SUIVI_COLLECTION, r.id), { status: principal.status, updatedAt: serverTimestamp() });
   });
   await batch.commit();
@@ -134,6 +151,7 @@ export async function mettreCorbeille(report, corbeille) {
       corbeille,
       corbeillePar: auth.currentUser?.email || "",
       corbeilleLe: serverTimestamp(),
+      ...vue(r),
       ...signature(),
     });
   });

@@ -1040,6 +1040,44 @@ body[data-vue="signaler"] { background: #B04035; }
 .session span { overflow-wrap: anywhere; }
 .session .link-btn { min-height: 36px; padding: 0; font-size: 13px; }
 
+.membre-role { color: var(--blue) !important; font-weight: 700; }
+
+/* ---------- Garde et alarme ---------- */
+.garde:empty { display: none; }
+.garde { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 20px; background: #EAF1F7; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.4; }
+.garde p { flex: 1 1 260px; display: flex; gap: 10px; margin: 0; }
+.garde svg.lucide { flex: none; width: 20px; height: 20px; color: var(--blue); }
+.garde > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.garde button, .alarme-pied button { min-height: 44px; padding: 0 16px; border: 1px solid rgba(28,31,35,0.25); border-radius: 10px; background: #fff; color: var(--charcoal); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.garde button.garde-fort { border-color: var(--charcoal); background: var(--charcoal); color: #fff; }
+.garde button:disabled { opacity: 0.5; }
+.garde.mienne { background: #E6F2E7; }
+.garde.mienne svg.lucide { color: var(--green); }
+.garde.demande { background: #FFF1D6; }
+.garde.vide { background: #FBE3E1; }
+.garde.vide svg.lucide, .garde-son { color: #A81E1E; }
+.garde-son { font-weight: 600; }
+.garde-liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); max-height: 50vh; overflow-y: auto; }
+.alarme { position: sticky; top: var(--entete, 0); z-index: 1100; padding: 14px 20px; background: #8A4300; color: #fff; }
+.alarme.grave { background: #B31F1F; }
+.alarme-tete { display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.alarme-tete svg.lucide { width: 24px; height: 24px; animation: alarme-cloche 0.5s ease-in-out infinite alternate; transform-origin: 50% 10%; }
+@keyframes alarme-cloche { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.alarme ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: 38vh; overflow-y: auto; }
+.alarme li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.3); }
+.alarme-voir { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.alarme-voir:disabled { cursor: default; }
+.alarme-voir b { font-size: 17px; }
+.alarme-voir span, .alarme-voir small { font-size: 14px; }
+.alarme-vu { min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: #fff; color: #8E1717; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.alarme-vu:disabled { opacity: 0.6; }
+.alarme-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 8px; }
+.alarme-pied p { flex: 1 1 200px; margin: 0; font-size: 14px; }
+.alarme-pied button { border-color: rgba(255,255,255,0.6); background: transparent; color: #fff; }
+.alarme :focus-visible { outline-color: #fff; }
+@media (max-width: 480px) { .alarme-vu { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .alarme-tete svg.lucide { animation: none; } }
+
 /* ---------- Tableau de bord ---------- */
 .pompier-stats { max-width: 1480px; margin: 0 auto; }
 .tb-scene { --bleu: #1E6091; --doux: cubic-bezier(0.2, 0.8, 0.2, 1); border-radius: 28px; }

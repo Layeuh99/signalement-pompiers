@@ -4,10 +4,12 @@ import {
   onSnapshot,
   setDoc,
   updateDoc,
+  writeBatch,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { auth, creerCompte, envoyerLienMotDePasse, changerMotDePasse } from "./auth.js";
+import { libererSi } from "./garde.js";
 import { escapeHtml, showToast } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +22,7 @@ let filtre = "tous";
 const info = (texte) => ($("equipe-info").textContent = texte);
 
 export const estActif = (p) => !!p && p.actif !== false;
+export const ROLES = { pompier: "Pompier", surveillant: "Surveillant", admin: "Super admin" };
 export const estAdmin = (p) => estActif(p) && p.role === "admin";
 
 // Suit la fiche du compte connecté : un accès désactivé se ferme aussitôt.
@@ -131,6 +134,7 @@ async function inviter(e) {
   info("");
   const nom = $("equipe-nom").value.trim();
   const email = $("equipe-email").value.trim().toLowerCase();
+  const role = $("equipe-role").value;
   if (membres.some((m) => m.email === email && !m.supprime)) {
     $("equipe-erreur").textContent = "Cette personne est déjà dans la liste.";
     return;
@@ -140,7 +144,7 @@ async function inviter(e) {
   const ajoute = await executer($("equipe-valider"), $("equipe-erreur"), async () => {
     try {
       await creerCompte(email, (uid) =>
-        setDoc(fiche(uid), { nom, email, role: "pompier", actif: true, creeLe: serverTimestamp(), creePar: auth.currentUser.email })
+        setDoc(fiche(uid), { nom, email, role, actif: true, creeLe: serverTimestamp(), creePar: auth.currentUser.email })
       );
     } catch (err) {
       // Pompier supprimé puis rajouté : son compte Firebase existe encore.
@@ -148,7 +152,7 @@ async function inviter(e) {
         .filter((m) => m.email === email && m.supprime)
         .sort((x, y) => (y.creeLe?.toMillis() || 0) - (x.creeLe?.toMillis() || 0))[0];
       if (err?.code !== "auth/email-already-in-use" || !ancien) throw err;
-      await updateDoc(fiche(ancien.uid), { nom, actif: true, supprime: false });
+      await updateDoc(fiche(ancien.uid), { nom, role, actif: true, supprime: false });
     }
   });
   if (!ajoute) return;
@@ -177,6 +181,8 @@ async function agir(e) {
       fait: `Compte de ${m.nom} désactivé.`,
     },
     reactiver: { champs: { actif: true }, fait: `Compte de ${m.nom} réactivé.` },
+    surveillant: { champs: { role: "surveillant" }, fait: `${m.nom} est maintenant surveillant.` },
+    pompier: { champs: { role: "pompier" }, fait: `${m.nom} est maintenant pompier.` },
     supprimer: {
       question: `Supprimer le compte de ${m.nom} (${m.email || "sans adresse"}) ?\n\nIl perd l'accès et disparaît de la liste. Pour le reprendre, il faudra l'ajouter de nouveau.`,
       champs: { actif: false, supprime: true },
@@ -184,7 +190,13 @@ async function agir(e) {
     },
   }[bouton.dataset.action];
   if (question && !confirm(question)) return;
-  if (await executer(bouton, $("equipe-erreur"), () => updateDoc(fiche(m.uid), champs))) info(fait);
+  const reussi = await executer(bouton, $("equipe-erreur"), () => {
+    const batch = writeBatch(db);
+    batch.update(fiche(m.uid), champs);
+    if (bouton.dataset.action !== "surveillant" && bouton.dataset.action !== "reactiver") libererSi(m.uid, batch);
+    return batch.commit();
+  });
+  if (reussi) info(fait);
 }
 
 // Le mail de Firebase parle de réinitialisation et arrive parfois dans les
@@ -243,6 +255,7 @@ function afficherMembres() {
                 etat === "attente" &&
                   m.email &&
                   `<a class="membre-btn" target="_blank" rel="noopener noreferrer" href="${escapeHtml(lienWhatsApp(m))}">WhatsApp</a>`,
+                etat !== "desactive" && (m.role === "surveillant" ? action(m, "pompier", "Remettre pompier") : action(m, "surveillant", "Nommer surveillant")),
                 etat === "desactive" ? action(m, "reactiver", "Réactiver") : action(m, "desactiver", "Désactiver"),
                 action(m, "supprimer", "Supprimer", "danger"),
               ]
@@ -251,6 +264,7 @@ function afficherMembres() {
         return `<li>
         <div class="membre-tete"><b>${escapeHtml(m.nom || "Sans nom")}</b>
           <span class="etat ${m.role === "admin" ? "admin" : etat}">${m.role === "admin" ? "Super admin" : ETATS[etat]}</span></div>
+        ${m.role === "surveillant" ? `<span class="membre-role">Surveillant</span>` : ""}
         <span>${escapeHtml(m.email || "Adresse mail inconnue")}</span>
         ${dates.length ? `<span>${dates.join(". ")}</span>` : ""}
         ${boutons ? `<div class="membre-actions">${boutons}</div>` : ""}

@@ -1,4 +1,4 @@
-import { subscribeToReports } from "./reports.js";
+import { subscribeToReports, marquerVues, definirAuteurVue } from "./reports.js";
 import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
 import { TYPES, DANGERS, dangerDe, estClos, estEnCours } from "./constants.js";
@@ -8,10 +8,12 @@ import { oublierPhotos } from "./photos.js";
 import { organiser, parGravite } from "./groupes.js";
 import { renderStats, ouvrirStats } from "./stats.js";
 import { initFiche } from "./fiche.js";
+import { initAlarme, majAlarme, activerSon, couperSon, sonActif, afficher as afficherAlarme } from "./alarme.js";
+import { initGarde, suivreGarde, quitterGarde, afficherGarde, jeSuisDeGarde, peutArreter, monNom } from "./garde.js";
 import { auth } from "./auth.js";
 import { surveillerSession, sessionExpiree, noterActivite } from "./session.js";
 import { login, logout, onAuthChange, envoyerLienMotDePasse } from "./auth.js";
-import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, messageErreur } from "./equipe.js";
+import { initEquipe, fermerEquipe, suivreProfil, noterConnexion, estActif, estAdmin, ROLES, messageErreur } from "./equipe.js";
 
 const state = {
   reports: [], // tous les signalements reçus
@@ -29,7 +31,6 @@ let unsubscribe = null;
 let arreterProfil = null;
 let map = null;
 let knownIds = null; // signalements déjà vus ; null avant le premier chargement
-let audio = null;
 const PAGE_TITLE = document.title;
 
 export async function initPompierView() {
@@ -52,6 +53,9 @@ export async function initPompierView() {
   els.soundBtn = document.getElementById("sound-btn");
   els.soundBtn.addEventListener("click", toggleAlerts);
   initFiche();
+  definirAuteurVue(() => (peutArreter() ? monNom() : null));
+  initAlarme({ ouvrir: ouvrirAlerte, marquer, peutArreter, activer: () => sonActif() || toggleAlerts() });
+  initGarde({ surChangement: afficherAlarme, sonActif, activerSon: () => sonActif() || toggleAlerts() });
   initEquipe();
   els.equipeBtn = document.getElementById("equipe-btn");
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
@@ -66,7 +70,11 @@ export async function initPompierView() {
     bouton.setAttribute("aria-label", visible ? "Masquer le mot de passe" : "Afficher le mot de passe");
     bouton.innerHTML = `<i data-lucide="${visible ? "eye-off" : "eye"}"></i>`;
   });
-  els.logoutBtn.addEventListener("click", () => logout());
+  els.logoutBtn.addEventListener("click", async () => {
+    if (jeSuisDeGarde() && !confirm("Vous êtes encore de garde.\n\nPassez d'abord la garde à un collègue. Se déconnecter quand même ?")) return;
+    if (sonActif()) await toggleAlerts();
+    logout();
+  });
 
   els.session = document.getElementById("session-nom");
   const retourDuMail = new URLSearchParams(location.search).has("connexion");
@@ -79,7 +87,7 @@ export async function initPompierView() {
   let connecte = false;
   surveillerSession({
     connecte: () => connecte,
-    deGarde: () => !!audio,
+    deGarde: () => sonActif() || jeSuisDeGarde(),
     expirer: fermerSession,
     avertir: () => showToast("Session fermée dans une minute sans activité. Touchez l'écran pour rester connecté."),
   });
@@ -105,12 +113,14 @@ export async function initPompierView() {
     arreterProfil = suivreProfil(
       user.uid,
       (profil) => {
-        els.session.textContent = `${profil?.nom || user.email} (${estAdmin(profil) ? "Super admin" : "Pompier"})`;
+        els.session.textContent = `${profil?.nom || user.email} (${ROLES[profil?.role] || "Pompier"})`;
         state.admin = estAdmin(profil);
         els.equipeBtn.classList.toggle("hidden", !state.admin);
         if (!estAdmin(profil)) fermerEquipe();
-        if (estActif(profil)) initDashboard();
-        else {
+        if (estActif(profil)) {
+          suivreGarde(user.uid, profil);
+          initDashboard();
+        } else {
           fermerAcces();
           els.list.innerHTML = ACCES_REFUSE;
           pret();
@@ -129,7 +139,7 @@ const pret = () => window.dispatchEvent(new Event("pompiers-prets"));
 
 async function fermerSession() {
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
-  if (audio) await toggleAlerts();
+  if (sonActif()) await toggleAlerts();
   const email = els.session.textContent && auth.currentUser?.email;
   await logout();
   modeConnexion("connexion");
@@ -141,6 +151,8 @@ const ACCES_REFUSE = `<div class="empty-row">Ce compte n'a pas accès à l'Espac
 
 // Coupe l'écoute et efface les signalements affichés.
 function fermerAcces() {
+  quitterGarde();
+  majAlarme([]);
   unsubscribe?.();
   unsubscribe = null;
   fermerEquipe();
@@ -248,6 +260,7 @@ function ecouter() {
     (recus) => {
       const reports = recus.filter((r) => !r.corbeille);
       announceNew(reports, recus);
+      majAlarme(recus);
       state.reports = reports;
       state.evenements = organiser(reports);
       state.corbeille = organiser(recus.filter((r) => r.corbeille));
@@ -272,16 +285,14 @@ function ecouter() {
   );
 }
 
-// Alerte à l'arrivée d'un signalement : message, titre de l'onglet et son.
+// Alerte à l'arrivée d'un signalement : titre de l'onglet et notification.
+// Le son et le bandeau sont gérés par alarme.js.
 function announceNew(reports, recus) {
   const waiting = reports.filter((r) => r.status === "nouveau");
   document.title = waiting.length ? `(${waiting.length}) ${PAGE_TITLE}` : PAGE_TITLE;
   const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)).sort(parGravite) : [];
   knownIds = new Set(recus.map((r) => r.id));
   if (!fresh.length) return;
-  const grave = dangerDe(fresh[0]).id === "oui" ? " : personnes en danger" : "";
-  showToast((fresh.length > 1 ? `${fresh.length} nouveaux signalements` : "Nouveau signalement") + grave, "error");
-  beep();
   notifier(fresh[0], fresh.length);
 }
 
@@ -289,22 +300,35 @@ function announceNew(reports, recus) {
 // Les notifications arrivent tant que l'application est ouverte, même en
 // arrière-plan. Application fermée, il faudrait un serveur d'envoi.
 async function toggleAlerts() {
-  if (audio) {
-    await audio.close();
-    audio = null;
-  } else {
-    audio = new (window.AudioContext || window.webkitAudioContext)();
-    await audio.resume();
-    beep();
+  if (sonActif()) await couperSon();
+  else {
+    await activerSon();
     if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     if (window.Notification?.permission === "denied") showToast("Notifications refusées par le navigateur. Le son reste actif.");
   }
-  els.soundBtn.setAttribute("aria-pressed", String(!!audio));
-  els.soundBtn.textContent = audio ? "Couper les alertes" : "Activer les alertes";
+  els.soundBtn.setAttribute("aria-pressed", String(sonActif()));
+  els.soundBtn.textContent = sonActif() ? "Couper les alertes" : "Activer les alertes";
+  afficherGarde();
+}
+
+// « J'ai vu l'alerte » : l'alarme s'arrête sur tous les appareils.
+async function marquer(liste) {
+  try {
+    await marquerVues(liste);
+  } catch (err) {
+    console.error(err);
+    showToast(err?.code === "permission-denied" ? "Seul le surveillant de garde ou le super admin peut arrêter l'alarme." : "L'alarme n'a pas été arrêtée. Vérifiez le réseau.", "error");
+  }
+}
+
+// Un signalement regroupé s'ouvre sur son signalement principal.
+function ouvrirAlerte(id) {
+  const e = state.evenements.find((x) => x.id === id || x.membres.some((m) => m.id === id));
+  if (e) ouvrirSurCarte(e.id);
 }
 
 async function notifier(r, nombre) {
-  if (!audio || window.Notification?.permission !== "granted") return;
+  if (!sonActif() || window.Notification?.permission !== "granted") return;
   const type = TYPES.find((t) => t.id === r.type)?.label || "Urgence";
   const titre = nombre > 1 ? `${nombre} nouveaux signalements` : `Nouveau signalement : ${type}`;
   const options = { body: [dangerDe(r).fiche, r.repere].filter(Boolean).join(", "), icon: "icons/icon-192.png", tag: r.id, requireInteraction: true };
@@ -315,19 +339,6 @@ async function notifier(r, nombre) {
   } catch (err) {
     console.warn("Notification impossible :", err);
   }
-}
-
-function beep() {
-  if (!audio) return;
-  [0, 0.35, 0.7].forEach((delay) => {
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.25;
-    osc.connect(gain).connect(audio.destination);
-    osc.start(audio.currentTime + delay);
-    osc.stop(audio.currentTime + delay + 0.2);
-  });
 }
 
 function setLiveStatus(status) {

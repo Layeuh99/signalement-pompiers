@@ -119,6 +119,7 @@ export function renderReportCard(r, { admin = false } = {}) {
           : ""
       }
 
+      ${r.vuLe ? `<div class="report-contact">Alerte vue par ${escapeHtml(r.vuNom || r.vuPar)}${r.vuLe.toMillis ? ", " + timeAgo(r.vuLe.toMillis()) : ""}</div>` : ""}
       ${r.updatedBy ? `<div class="report-contact">Dernier changement : ${escapeHtml(r.updatedBy)}${r.updatedAt?.toMillis ? ", " + timeAgo(r.updatedAt.toMillis()) : ""}</div>` : ""}
 
       ${r.observations ? `<div class="report-contact"><b>Observations :</b> ${escapeHtml(r.observations)}</div>` : ""}
