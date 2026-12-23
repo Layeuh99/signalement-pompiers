@@ -1,5 +1,6 @@
 import { initCitoyenView, suiviEnCours } from "./citoyen.js";
 import { initPompierView } from "./pompier.js";
+import { initTheme } from "./theme.js";
 
 // Les icônes (Lucide) sont insérées sous forme de balises <i data-lucide="...">
 // par le HTML généré dynamiquement (listes, popups de carte, boutons...).
@@ -19,6 +20,8 @@ const iconObserver = new MutationObserver(() => {
 });
 iconObserver.observe(document.body, { childList: true, subtree: true });
 window.lucide?.createIcons();
+
+initTheme();
 
 const VUES = { accueil: "view-accueil", signaler: "view-citoyen", pompiers: "view-pompier" };
 const roleSwitch = document.getElementById("role-switch");

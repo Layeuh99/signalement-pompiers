@@ -87,6 +87,14 @@ firebase deploy --only hosting
 
 ---
 
+## Espace pompiers et apparence
+
+Le menu (en bas sur téléphone, à gauche sur ordinateur) mène à quatre pages : **Alertes**, **Carte**, **Bilan** et **Moi**. Une alerte tient sur une ligne ; ouverte, elle propose l'étape suivante, l'appel, le trajet et la fiche. Les actions rares sont sous « Plus ».
+
+Le mode clair ou sombre se choisit dès l'accueil, puis avec le bouton en haut à droite. Sans choix, l'application suit le réglage du téléphone. Les couleurs sont des variables au début de `css/style.css`.
+
+---
+
 ## Garde et alarme
 
 - **Pompier** : reçoit et traite les alertes. Il peut couper le son sur son appareil, pas arrêter l'alarme des autres.

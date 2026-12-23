@@ -22,10 +22,9 @@ export function initAlarme(o) {
   options = o;
   zone = document.getElementById("alarme");
   zone.addEventListener("click", surClic);
-  const entete = document.querySelector("header");
-  const mesurer = () => zone.style.setProperty("--entete", `${entete?.offsetHeight || 0}px`);
-  mesurer();
-  window.addEventListener("resize", mesurer);
+  const entete = document.querySelector(".topbar");
+  const mesurer = () => document.documentElement.style.setProperty("--entete", `${entete?.offsetHeight || 0}px`);
+  if (entete) new ResizeObserver(mesurer).observe(entete);
   document.addEventListener("visibilitychange", () => {
     if (!contexte || document.visibilityState !== "visible") return;
     if (contexte.state !== "running") contexte.resume().catch(() => {});

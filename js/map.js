@@ -1,6 +1,6 @@
 import { TYPES, DANGERS, dangerDe, estClos, rangDanger } from "./constants.js";
 import { bindReportActions } from "./actions.js";
-import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
+import { renderReportCard, basculerPlus, updateCaserneDistance } from "./reportCard.js";
 import { CASERNES, caserneDe, nomCaserne } from "./casernes.js";
 import { fetchRoute, trafficLabel } from "./routing.js";
 import { escapeHtml } from "./utils.js";
@@ -28,6 +28,7 @@ export function initMap(containerId) {
 
   const planClassique = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
+    className: "plan",
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
 
@@ -51,7 +52,7 @@ export function initMap(containerId) {
     .layers(
       { "Plan": planClassique, "Satellite": satellite },
       { "Signalements": markersLayer, "Casernes": casernesLayer },
-      { position: "topright", collapsed: false }
+      { position: "topright", collapsed: innerWidth < 960 }
     )
     .addTo(map);
 
@@ -202,7 +203,7 @@ export function renderMarkers(map, reports, admin = false) {
 
   withCoords.forEach((r) => {
     const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r), zIndexOffset: estClos(r) ? 0 : (3 - rangDanger(r)) * 1000 });
-    marker.bindPopup(() => renderReportCard(r, { admin }), {
+    marker.bindPopup(() => renderReportCard(r, { admin, bulle: true }), {
       maxWidth: 300,
       minWidth: 260,
       maxHeight: 340,
@@ -220,12 +221,7 @@ export function renderMarkers(map, reports, admin = false) {
           if (near) drawRoute(map, near.caserne, r);
         });
       });
-      // Déjà sur la carte avec le popup ouvert : recentrer suffit.
-      popupEl.querySelectorAll(".report-open-map").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
-        });
-      });
+      popupEl.querySelectorAll("[data-plus]").forEach((btn) => btn.addEventListener("click", () => basculerPlus(btn)));
     });
     // L'itinéraire reste affiché après la fermeture du popup : il n'est
     // remplacé que quand un autre signalement est ouvert (drawRoute efface
@@ -244,7 +240,8 @@ export function renderMarkers(map, reports, admin = false) {
 export function openReportPopup(map, reportId) {
   const marker = markersById.get(reportId);
   if (!marker) return;
-  map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
+  // Sans animation, sinon ce déplacement annule celui qui montre toute la bulle.
+  map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: false });
   marker.openPopup();
 }
 

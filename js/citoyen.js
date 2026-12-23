@@ -158,7 +158,7 @@ function groupe(position, boutons) {
 function ouvrirLieu() {
   if (!geoMap) {
     geoMap = L.map("geo-map").setView(DAKAR, 11);
-    const plan = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const plan = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { className: "plan",
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(geoMap);

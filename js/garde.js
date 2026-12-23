@@ -6,6 +6,7 @@ import {
   collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "./firebase-config.js";
+import { ecrire } from "./anim.js";
 import { escapeHtml, showToast } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@ let garde = null; // null tant que l'état n'est pas connu
 let arreter = null;
 let surChangement = () => {};
 let activerSon = () => {};
+let basculerSon = () => {};
 let sonActif = () => false;
 
 const peutGarder = () => moi?.role === "surveillant" || moi?.role === "admin";
@@ -26,7 +28,7 @@ export const quiGarde = () => garde;
 export const monNom = () => moi?.nom || "";
 
 export function initGarde(o) {
-  ({ surChangement, activerSon, sonActif } = o);
+  ({ surChangement, activerSon, basculerSon, sonActif } = o);
   $("garde").addEventListener("click", surClic);
   $("garde-choix").addEventListener("click", proposer);
 }
@@ -59,7 +61,8 @@ export function quitterGarde() {
   arreter?.();
   arreter = null;
   moi = garde = null;
-  $("garde").innerHTML = "";
+  depliee = false;
+  ecrire($("garde"), "");
   $("garde-dialogue").close();
 }
 
@@ -81,41 +84,62 @@ function depuis(t) {
   return d.toDateString() === new Date().toDateString() ? `depuis ${h}` : `depuis le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} à ${h}`;
 }
 
+let depliee = false;
+
+// Une ligne : qui est de garde, et si le son est activé. Le reste est replié.
+// Une demande ou une garde vide reste ouverte : elle attend une réponse.
 export function afficherGarde() {
   const zone = $("garde");
-  if (!moi || !garde) return void (zone.innerHTML = "");
-  const b = (action, texte, fort) => `<button type="button" class="${fort ? "garde-fort" : ""}" data-garde="${action}">${texte}</button>`;
+  if (!moi || !garde) return void ecrire(zone, "");
+  const b = (action, texte, icone, fort) => `<button type="button" class="${fort ? "garde-fort" : ""}" data-garde="${action}"><i data-lucide="${icone}"></i>${texte}</button>`;
   const mienne = jeSuisDeGarde();
+  const son = sonActif();
   const boutons = [];
-  let texte;
+  let titre;
+  let detail = depuis(garde.depuis);
   let etat = "";
-  if (garde.vers === moi.uid && garde.uid) {
-    texte = `<b>${escapeHtml(garde.nom)} vous passe la garde.</b>`;
+  if (garde.uid && garde.vers === moi.uid) {
+    titre = `${escapeHtml(garde.nom)} vous passe la garde`;
+    detail = "Acceptez ou refusez";
     etat = "demande";
-    boutons.push(b("prendre", "Accepter la garde", true), b("refuser", "Refuser"));
+    boutons.push(b("prendre", "Accepter la garde", "check", true), b("refuser", "Refuser", "x"));
   } else if (mienne) {
-    texte = `<b>Vous êtes de garde</b> ${depuis(garde.depuis)}`;
+    titre = "Vous êtes de garde";
     etat = "mienne";
     if (garde.vers) {
-      texte += `. En attente de la réponse de ${escapeHtml(garde.versNom)}.`;
-      boutons.push(b("annuler", "Annuler la demande"));
-    } else boutons.push(b("passer", "Passer la garde", true));
-    if (moi.role === "admin") boutons.push(b("terminer", "Terminer"));
-    if (!sonActif()) {
-      texte += `<br /><span class="garde-son">Le son est coupé sur cet appareil : vous n'entendrez pas les alertes.</span>`;
-      boutons.unshift(b("son", "Activer le son", true));
-    }
+      detail = `En attente de la réponse de ${escapeHtml(garde.versNom)}`;
+      boutons.push(b("annuler", "Annuler la demande", "x"));
+    } else boutons.push(b("passer", "Passer la garde", "arrow-right-left", true));
+    if (moi.role === "admin") boutons.push(b("terminer", "Terminer la garde", "log-out"));
   } else if (garde.uid) {
-    texte = `De garde : <b>${escapeHtml(garde.nom)}</b>, ${depuis(garde.depuis)}`;
-    if (moi.role === "admin") boutons.push(b("prendre", "Prendre la garde"));
+    titre = `De garde : ${escapeHtml(garde.nom)}`;
+    if (moi.role === "admin") boutons.push(b("prendre", "Prendre la garde", "shield-check"));
   } else {
-    texte = `<b>Personne n'est de garde.</b> ${peutGarder() ? "" : "Prévenez un surveillant."}`;
+    titre = "Personne n'est de garde";
+    detail = peutGarder() ? "" : "Prévenez un surveillant";
     etat = "vide";
-    if (peutGarder()) boutons.push(b("prendre", "Prendre la garde", true));
+    if (peutGarder()) boutons.push(b("prendre", "Prendre la garde", "shield-check", true));
   }
-  if (peutGarder()) boutons.push(b("historique", "Historique"));
-  zone.className = `garde ${etat}`;
-  zone.innerHTML = `<p><i data-lucide="${etat === "vide" ? "triangle-alert" : "shield-check"}"></i><span>${texte}</span></p><div>${boutons.join("")}</div>`;
+  if (peutGarder()) boutons.push(b("historique", "Historique", "history"));
+  if (son) boutons.push(b("son", "Couper les alertes", "volume-x"));
+  const imposee = etat === "demande" || (etat === "vide" && peutGarder());
+  const ouverte = boutons.length > 0 && (imposee || depliee);
+  zone.className = `garde ${etat} ${ouverte ? "ouverte" : ""}`;
+  // La structure reste en place : seul le pli s'anime.
+  if (!zone.querySelector(".garde-ligne")) ecrire(zone, `<div class="garde-ligne"></div><div class="al-pli garde-pli"><div><div class="garde-boutons"></div></div></div>`);
+  const pli = zone.querySelector(".garde-pli");
+  pli.classList.toggle("ouvert", ouverte);
+  pli.inert = !ouverte;
+  ecrire(
+    zone.querySelector(".garde-ligne"),
+    `<button type="button" class="garde-resume" data-garde="deplier" aria-expanded="${ouverte}" ${imposee || !boutons.length ? "disabled" : ""}>
+      <i data-lucide="${etat === "vide" ? "shield-alert" : "shield-check"}"></i>
+      <span><b>${titre}</b><small>${detail}${son ? `${detail ? ", " : ""}son activé` : ""}</small></span>
+      ${imposee || !boutons.length ? "" : `<i data-lucide="chevron-down" class="al-fleche"></i>`}
+    </button>
+    ${son || etat === "demande" ? "" : `<button type="button" class="garde-son" data-garde="son"><i data-lucide="bell-ring"></i>Activer le son</button>`}`
+  );
+  ecrire(zone.querySelector(".garde-boutons"), boutons.join(""));
 }
 
 async function envoyer(bouton, action) {
@@ -142,7 +166,11 @@ async function surClic(e) {
   const bouton = e.target.closest("[data-garde]");
   if (!bouton) return;
   const action = bouton.dataset.garde;
-  if (action === "son") return activerSon();
+  if (action === "deplier") {
+    depliee = !depliee;
+    return afficherGarde();
+  }
+  if (action === "son") return basculerSon();
   if (action === "prendre") {
     const invite = garde.vers === moi.uid;
     if (garde.uid && !invite && !confirm(`Prendre la garde à la place de ${garde.nom} ?`)) return;
@@ -153,7 +181,9 @@ async function surClic(e) {
     await envoyer(bouton, () => updateDoc(ACTUELLE, { vers: "", versNom: "" }));
   } else if (action === "terminer") {
     if (confirm("Terminer la garde ?\n\nPersonne ne sera de garde. Les alertes continueront de sonner chez tous les pompiers.")) await envoyer(bouton, () => changer("fin", "", ""));
-  } else ouvrirDialogue(action);
+  } else return ouvrirDialogue(action);
+  depliee = false;
+  afficherGarde();
 }
 
 // Une seule fenêtre : le choix du collègue ou l'historique.
@@ -201,6 +231,8 @@ async function proposer(e) {
   const b = e.target.closest("[data-uid]");
   if (!b) return;
   if (await envoyer(b, () => updateDoc(ACTUELLE, { vers: b.dataset.uid, versNom: b.dataset.nom }))) {
+    depliee = false;
+    afficherGarde();
     $("garde-dialogue").close();
     showToast(`Demande envoyée à ${b.dataset.nom}.`);
   } else $("garde-dialogue").close();

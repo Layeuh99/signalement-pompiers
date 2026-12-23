@@ -1,8 +1,9 @@
 import { subscribeToReports, marquerVues, definirAuteurVue } from "./reports.js";
-import { renderReportCard, updateCaserneDistance } from "./reportCard.js";
+import { renderReportCard, basculerPlus, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
-import { TYPES, DANGERS, dangerDe, estClos, estEnCours } from "./constants.js";
-import { showToast } from "./utils.js";
+import { TYPES, dangerDe, estClos } from "./constants.js";
+import { showToast, timeAgo } from "./utils.js";
+import { ecrire, placer, initiales, calme } from "./anim.js";
 import { bindReportActions, effacer } from "./actions.js";
 import { oublierPhotos } from "./photos.js";
 import { organiser, parGravite } from "./groupes.js";
@@ -22,9 +23,12 @@ const state = {
   admin: false,
   fenetre: 30, // jours chargés ; 0 = tout
   loading: true,
-  filter: "all",
-  view: "list", // list | map | stats
+  filter: "ouvertes", // ouvertes | clos | corbeille
+  view: "list", // list | map | stats | moi
 };
+
+const depliees = new Set(); // alertes ouvertes dans la liste
+const plusOuverts = new Set(); // et celles dont « Plus » est ouvert
 
 const els = {};
 let unsubscribe = null;
@@ -44,18 +48,19 @@ export async function initPompierView() {
 
   els.filters = document.getElementById("filters");
   els.list = document.getElementById("reports-list");
+  els.colonne = document.getElementById("reports-colonne");
+  els.pied = document.getElementById("liste-pied");
+  els.moi = document.getElementById("pompier-moi");
   els.viewToggle = document.getElementById("view-toggle");
   els.mapContainer = document.getElementById("pompier-map");
   els.panels = document.querySelector(".pompier-panels");
   els.stats = document.getElementById("pompier-stats");
   els.liveIndicator = document.getElementById("live-indicator");
 
-  els.soundBtn = document.getElementById("sound-btn");
-  els.soundBtn.addEventListener("click", toggleAlerts);
   initFiche();
   definirAuteurVue(() => (peutArreter() ? monNom() : null));
   initAlarme({ ouvrir: ouvrirAlerte, marquer, peutArreter, activer: () => sonActif() || toggleAlerts() });
-  initGarde({ surChangement: () => (afficherAlarme(), afficherMembres()), sonActif, activerSon: () => sonActif() || toggleAlerts() });
+  initGarde({ surChangement: () => (afficherAlarme(), afficherMembres()), sonActif, activerSon: () => sonActif() || toggleAlerts(), basculerSon: toggleAlerts });
   initEquipe();
   els.equipeBtn = document.getElementById("equipe-btn");
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
@@ -70,6 +75,12 @@ export async function initPompierView() {
     bouton.setAttribute("aria-label", visible ? "Masquer le mot de passe" : "Afficher le mot de passe");
     bouton.innerHTML = `<i data-lucide="${visible ? "eye-off" : "eye"}"></i>`;
   });
+  document.getElementById("corbeille-btn").addEventListener("click", () => {
+    filtrer("corbeille");
+    allerA("list");
+  });
+  els.list.addEventListener("click", surClicListe);
+  setInterval(() => els.list.querySelectorAll("[data-heure]").forEach((e) => (e.textContent = timeAgo(Number(e.dataset.heure)))), 20000);
   els.logoutBtn.addEventListener("click", async () => {
     if (jeSuisDeGarde() && !confirm("Vous êtes encore de garde.\n\nPassez d'abord la garde à un collègue. Se déconnecter quand même ?")) return;
     if (sonActif()) await toggleAlerts();
@@ -102,6 +113,7 @@ export async function initPompierView() {
     if (user) noterActivite();
     els.loginPanel.classList.toggle("hidden", !!user);
     els.dashboard.classList.toggle("hidden", !user);
+    document.body.classList.toggle("connecte", !!user);
 
     arreterProfil?.();
     arreterProfil = null;
@@ -114,6 +126,8 @@ export async function initPompierView() {
       user.uid,
       (profil) => {
         els.session.textContent = `${profil?.nom || user.email} (${ROLES[profil?.role] || "Pompier"})`;
+        document.getElementById("moi-email").textContent = user.email;
+        document.getElementById("moi-avatar").textContent = initiales(profil?.nom || user.email);
         state.admin = estAdmin(profil);
         els.equipeBtn.classList.toggle("hidden", !state.admin);
         if (!estAdmin(profil)) fermerEquipe();
@@ -123,6 +137,7 @@ export async function initPompierView() {
         } else {
           fermerAcces();
           els.list.innerHTML = ACCES_REFUSE;
+          allerA("list");
           pret();
         }
       },
@@ -160,13 +175,17 @@ function fermerAcces() {
   state.reports = [];
   state.evenements = [];
   state.corbeille = [];
-  state.filter = "all";
+  state.filter = "ouvertes";
+  state.view = "list";
+  depliees.clear();
+  plusOuverts.clear();
   oublierPhotos();
   els.stats.innerHTML = "";
   state.loading = true;
   knownIds = null;
   document.title = PAGE_TITLE;
-  els.list.innerHTML = "";
+  els.list.replaceChildren();
+  ecrire(els.pied, "");
   if (map) renderMarkers(map, []);
 }
 
@@ -259,13 +278,17 @@ function ecouter() {
     state.fenetre,
     (recus) => {
       const reports = recus.filter((r) => !r.corbeille);
+      const premiere = state.loading;
       announceNew(reports, recus);
       majAlarme(recus);
       state.reports = reports;
       state.evenements = organiser(reports);
       state.corbeille = organiser(recus.filter((r) => r.corbeille));
-      if (!state.corbeille.length && state.filter === "corbeille") state.filter = "all";
+      if (!state.corbeille.length && state.filter === "corbeille") state.filter = "ouvertes";
       state.loading = false;
+      // À la première lecture, l'alerte grave que personne n'a prise s'ouvre seule.
+      const tete = state.evenements[0];
+      if (premiere && tete?.status === "nouveau" && dangerDe(tete).id === "oui") depliees.add(tete.id);
       pret();
       setLiveStatus("ok");
       renderFilters();
@@ -293,6 +316,7 @@ function announceNew(reports, recus) {
   const fresh = knownIds ? waiting.filter((r) => !knownIds.has(r.id)).sort(parGravite) : [];
   knownIds = new Set(recus.map((r) => r.id));
   if (!fresh.length) return;
+  fresh.filter((r) => dangerDe(r).id === "oui").forEach((r) => depliees.add(r.id));
   notifier(fresh[0], fresh.length);
 }
 
@@ -306,8 +330,6 @@ async function toggleAlerts() {
     if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission();
     if (window.Notification?.permission === "denied") showToast("Notifications refusées par le navigateur. Le son reste actif.");
   }
-  els.soundBtn.setAttribute("aria-pressed", String(sonActif()));
-  els.soundBtn.textContent = sonActif() ? "Couper les alertes" : "Activer les alertes";
   afficherGarde();
 }
 
@@ -347,31 +369,27 @@ function setLiveStatus(status) {
 }
 
 function bindViewToggle() {
-  els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const avant = state.view;
-      state.view = btn.dataset.view;
-      updateViewToggleUI();
-      if (state.view === "stats" && avant !== "stats") ouvrirStats(els.stats, btn);
-      requestAnimationFrame(() => map.invalidateSize());
-    });
-  });
+  els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => btn.addEventListener("click", () => allerA(btn.dataset.view, btn)));
   updateViewToggleUI();
 }
 
-function switchToMapView() {
-  state.view = "map";
+function allerA(vue, bouton) {
+  const avant = state.view;
+  state.view = vue;
   updateViewToggleUI();
+  if (vue === "stats" && avant !== "stats") ouvrirStats(els.stats, bouton);
+  if (vue !== avant) {
+    window.scrollTo(0, 0);
+    const page = { list: els.panels, map: els.panels, moi: els.moi }[vue];
+    if (page && !calme()) page.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
+  requestAnimationFrame(() => map?.invalidateSize());
 }
 
 function ouvrirSurCarte(id) {
-  if (state.filter !== "all") {
-    state.filter = "all";
-    renderFilters();
-    renderList();
-    renderMarkers(map, getFilteredReports(), state.admin);
-  }
-  switchToMapView();
+  const r = state.evenements.find((x) => x.id === id);
+  if (r) filtrer(estClos(r) ? "clos" : "ouvertes");
+  allerA("map");
   requestAnimationFrame(() => {
     map.invalidateSize();
     openReportPopup(map, id);
@@ -379,23 +397,24 @@ function ouvrirSurCarte(id) {
 }
 
 function updateViewToggleUI() {
-  els.viewToggle.querySelectorAll(".view-toggle-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.view === state.view);
-  });
-  els.panels.classList.toggle("hidden", state.view === "stats");
-  els.stats.classList.toggle("hidden", state.view !== "stats");
-  // Les filtres de la liste n'agissent pas sur le tableau de bord.
-  els.filters.classList.toggle("hidden", state.view === "stats");
-  if (state.view === "stats") afficherStats();
-  els.list.classList.toggle("hidden", state.view !== "list");
-  els.mapContainer.classList.toggle("hidden", state.view !== "map");
+  const vue = state.view;
+  els.dashboard.dataset.vue = vue;
+  const boutons = [...els.viewToggle.querySelectorAll(".view-toggle-btn")];
+  boutons.forEach((btn) => btn.toggleAttribute("aria-current", btn.dataset.view === vue));
+  els.viewToggle.style.setProperty("--rang", boutons.findIndex((b) => b.dataset.view === vue));
+  const alertes = vue === "list" || vue === "map";
+  els.panels.classList.toggle("hidden", !alertes);
+  document.getElementById("esp-barre").classList.toggle("hidden", !alertes);
+  els.stats.classList.toggle("hidden", vue !== "stats");
+  els.moi.classList.toggle("hidden", vue !== "moi");
+  els.colonne.classList.toggle("hidden", vue !== "list");
+  els.mapContainer.classList.toggle("hidden", vue !== "map");
+  if (vue === "stats") afficherStats();
 }
 
 const FILTRES = {
-  all: { label: "Tous", test: () => true },
-  nouveau: { label: "Nouveaux", test: (r) => r.status === "nouveau" },
-  encours: { label: "En cours", test: estEnCours },
-  clos: { label: "Clôturés", test: estClos },
+  ouvertes: { label: "Ouvertes", test: (r) => !estClos(r) },
+  clos: { label: "Clôturées", test: estClos },
 };
 
 function getFilteredReports() {
@@ -403,82 +422,103 @@ function getFilteredReports() {
   return state.evenements.filter(FILTRES[state.filter].test);
 }
 
+function filtrer(id) {
+  state.filter = id;
+  renderFilters();
+  renderList();
+  renderMarkers(map, getFilteredReports(), state.admin);
+}
+
 function renderFilters() {
-  const defs = Object.entries(FILTRES).map(([id, f]) => ({ id, label: f.label, n: state.evenements.filter(f.test).length }));
-  if (state.corbeille.length) defs.push({ id: "corbeille", label: "Corbeille", n: state.corbeille.length });
-  els.filters.innerHTML = defs
-    .map(
-      (f) =>
-        `<button class="filter-btn ${f.id === state.filter ? "active" : ""}" data-filter="${f.id}">${f.label} · ${f.n}</button>`
+  const n = (f) => state.evenements.filter(f.test).length;
+  const defs = Object.entries(FILTRES).map(([id, f]) => ({ id, label: f.label, n: n(f) }));
+  if (state.filter === "corbeille") defs.push({ id: "corbeille", label: "Corbeille", n: state.corbeille.length });
+  if (
+    ecrire(
+      els.filters,
+      defs.map((f) => `<button type="button" class="filter-btn ${f.id === state.filter ? "active" : ""}" data-filter="${f.id}" aria-pressed="${f.id === state.filter}">${f.label} <b>${f.n}</b></button>`).join("")
     )
-    .join("");
-  els.filters.querySelectorAll(".filter-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.filter = btn.dataset.filter;
-      renderFilters();
-      renderList();
-      renderMarkers(map, getFilteredReports(), state.admin);
-    });
-  });
+  )
+    els.filters.querySelectorAll(".filter-btn").forEach((btn) => btn.addEventListener("click", () => filtrer(btn.dataset.filter)));
+  const nouveaux = state.evenements.filter((r) => r.status === "nouveau").length;
+  const nombre = document.getElementById("nav-nombre");
+  nombre.textContent = nouveaux;
+  nombre.classList.toggle("hidden", !nouveaux);
+  document.getElementById("corbeille-nombre").textContent = state.corbeille.length || "";
 }
 
-const fiche = (r) => renderReportCard(r, { admin: state.admin });
+const parIdentifiant = (id) => state.evenements.find((r) => r.id === id) || state.corbeille.find((r) => r.id === id);
 
-// La liste arrive triée par gravité : un titre sépare chaque niveau.
-function parRubrique(liste) {
-  const rubriques = [
-    ...DANGERS.map((d) => ({ id: d.id, titre: d.fiche, l: liste.filter((r) => !estClos(r) && dangerDe(r) === d) })),
-    { id: "clos", titre: "Clôturés", l: liste.filter(estClos) },
-  ];
-  return rubriques
-    .filter((x) => x.l.length)
-    .map((x) => `<h3 class="rubrique ${x.id}"><i></i>${x.titre}<span>${x.l.length}</span></h3>${x.l.map(fiche).join("")}`)
-    .join("");
-}
-
+// Pose les alertes. Seules celles qui ont changé sont redessinées : une alerte
+// ouverte le reste, et les autres glissent à leur nouvelle place.
 function renderList() {
-  if (state.loading) {
-    els.list.innerHTML = `<div class="loading-row">Chargement des signalements…</div>`;
-    return;
-  }
-
-  const filtered = getFilteredReports();
-
-  if (filtered.length === 0) {
-    els.list.innerHTML = `<div class="empty-row">Aucun signalement pour l'instant.</div>` + piedDeListe();
-    brancherPied();
-    return;
-  }
-
-  const dansCorbeille = state.filter === "corbeille";
-  const vider = dansCorbeille && state.admin ? `<button type="button" class="outline-btn" id="vider-corbeille">Vider la corbeille</button>` : "";
-  els.list.innerHTML = vider + (dansCorbeille ? filtered.map(fiche).join("") : parRubrique(filtered)) + piedDeListe();
-  brancherPied();
-  document.getElementById("vider-corbeille")?.addEventListener("click", () => effacer(state.corbeille));
-  if (!dansCorbeille) filtered.forEach((r) => updateCaserneDistance(els.list, r));
-
-  bindReportActions(els.list, (id) => filtered.find((r) => r.id === id));
-
-  // "Voir l'itinéraire sur la carte" et "Ouvrir sur la carte" font la même
-  // chose : basculer en vue carte et ouvrir le popup du signalement (ce qui
-  // trace l'itinéraire automatiquement, voir popupopen dans map.js).
-  els.list.querySelectorAll(".report-itineraire, .report-open-map").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      switchToMapView();
-      requestAnimationFrame(() => {
-        map.invalidateSize();
-        openReportPopup(map, btn.dataset.reportId);
-      });
-    });
+  if (state.loading) return;
+  const visibles = getFilteredReports();
+  const anciennes = new Map([...els.list.children].filter((e) => e.dataset.alerte).map((e) => [e.dataset.alerte, e]));
+  const lignes = visibles.map((r) => {
+    let el = anciennes.get(r.id);
+    if (!el) {
+      el = document.createElement("div");
+      el.dataset.alerte = r.id;
+    }
+    if (ecrire(el, renderReportCard(r, { admin: state.admin }))) {
+      bindReportActions(el, parIdentifiant);
+      el.querySelectorAll(".report-itineraire").forEach((b) => b.addEventListener("click", () => ouvrirSurCarte(r.id)));
+      if (plusOuverts.has(r.id)) {
+        const plus = el.querySelector("[data-plus]");
+        if (plus) basculerPlus(plus, true);
+      }
+      if (depliees.has(r.id)) deplier(el, r, true);
+    }
+    return el;
   });
+  if (!lignes.length) {
+    const vide = document.createElement("div");
+    vide.className = "empty-row";
+    vide.innerHTML = {
+      ouvertes: `<i data-lucide="circle-check"></i><b>Aucune alerte ouverte</b>Les nouvelles alertes arrivent ici.`,
+      clos: `<b>Aucune alerte clôturée</b>sur la période chargée.`,
+      corbeille: `<b>La corbeille est vide.</b>`,
+    }[state.filter];
+    lignes.push(vide);
+  }
+  if (!els.list.querySelector("[data-alerte], .empty-row")) els.list.replaceChildren();
+  placer(els.list, lignes);
+
+  const vider = state.filter === "corbeille" && state.admin && state.corbeille.length;
+  if (ecrire(els.pied, (vider ? `<button type="button" class="outline-btn" id="vider-corbeille">Vider la corbeille</button>` : "") + piedDeListe())) {
+    brancherPied();
+    document.getElementById("vider-corbeille")?.addEventListener("click", () => effacer(state.corbeille));
+  }
+}
+
+function deplier(el, r, oui) {
+  const carte = el.querySelector(".al");
+  const pli = el.querySelector(".al-detail");
+  carte.classList.toggle("ouvert", oui);
+  pli.classList.toggle("ouvert", oui);
+  pli.inert = !oui;
+  el.querySelector(".al-tete").setAttribute("aria-expanded", oui);
+  if (oui && !r.corbeille) updateCaserneDistance(el, r);
+}
+
+function surClicListe(e) {
+  const tete = e.target.closest("[data-deplier]");
+  if (tete) {
+    const id = tete.dataset.deplier;
+    const oui = !depliees.has(id);
+    depliees[oui ? "add" : "delete"](id);
+    return deplier(tete.closest("[data-alerte]"), parIdentifiant(id), oui);
+  }
+  const plus = e.target.closest("[data-plus]");
+  if (plus) plusOuverts[basculerPlus(plus) ? "add" : "delete"](plus.dataset.plus);
 }
 
 // La liste ne charge que les signalements récents. Les plus anciens viennent
 // sur demande, pour ménager la connexion des équipes.
 function piedDeListe() {
-  return state.fenetre
-    ? `<div class="liste-pied">Signalements des ${state.fenetre} derniers jours, et toutes les alertes encore ouvertes. <button type="button" class="link-btn" id="plus-ancien">${state.fenetre < 90 ? "Voir les 90 derniers jours" : "Tout voir"}</button></div>`
-    : "";
+  if (!state.fenetre || state.filter === "ouvertes") return "";
+  return `<div class="liste-pied">Signalements des ${state.fenetre} derniers jours. <button type="button" class="link-btn" id="plus-ancien">${state.fenetre < 90 ? "Voir les 90 derniers jours" : "Tout voir"}</button></div>`;
 }
 
 function brancherPied() {

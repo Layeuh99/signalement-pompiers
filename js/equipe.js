@@ -10,6 +10,7 @@ import {
 import { db } from "./firebase-config.js";
 import { auth, creerCompte, envoyerLienMotDePasse, changerMotDePasse } from "./auth.js";
 import { libererSi, quiGarde } from "./garde.js";
+import { calme, DOUX, ecrire, placer, initiales } from "./anim.js";
 import { escapeHtml, showToast } from "./utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -26,8 +27,6 @@ function info(texte) {
   if (texte) minuterieInfo = setTimeout(() => ($("equipe-info").textContent = ""), 7000);
 }
 
-const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const DOUX = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 export const estActif = (p) => !!p && p.actif !== false;
 export const ROLES = { pompier: "Pompier", surveillant: "Surveillant", admin: "Super admin" };
@@ -335,14 +334,6 @@ const FILTRES = {
   desactive: ["Désactivés", "user-x", (m) => etatDe(m) === "desactive"],
 };
 
-// N'écrit que ce qui a changé : les animations en cours ne sont pas coupées.
-function ecrire(el, html) {
-  if (el.dataset.html === html) return false;
-  el.dataset.html = html;
-  el.innerHTML = html;
-  return true;
-}
-
 function compter(el, n) {
   const de = Number(el.dataset.n || 0);
   if (el.dataset.n === String(n)) return;
@@ -358,7 +349,6 @@ function compter(el, n) {
   requestAnimationFrame(pas);
 }
 
-const initiales = (nom) => (nom || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
 const simple = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function afficherMembres() {
@@ -380,7 +370,7 @@ export function afficherMembres() {
 
   const cherche = simple($("equipe-recherche").value.trim());
   const visibles = presents.filter((m) => FILTRES[filtre][2](m) && simple(`${m.nom} ${m.email}`).includes(cherche));
-  placer(visibles);
+  poser(visibles);
 }
 
 function afficherGardien() {
@@ -396,11 +386,9 @@ function afficherGardien() {
   );
 }
 
-// Pose les cartes. Celles qui changent de place glissent, les nouvelles montent.
-function placer(visibles) {
+function poser(visibles) {
   const liste = $("equipe-liste");
   const anciennes = new Map([...liste.children].filter((li) => li.dataset.membre).map((li) => [li.dataset.membre, li]));
-  const avant = new Map([...anciennes].map(([uid, li]) => [uid, li.getBoundingClientRect()]));
   const lis = visibles.map((m) => remplir(anciennes.get(m.uid) || nouvelleCarte(m.uid), m));
   if (!lis.length) {
     const vide = document.createElement("li");
@@ -408,26 +396,7 @@ function placer(visibles) {
     vide.textContent = membres.length ? "Aucun compte ne correspond." : "Chargement des comptes…";
     lis.push(vide);
   }
-  const actif = document.activeElement;
-  // Ne déplace que le nécessaire, pour garder le focus et les animations.
-  [...liste.children].forEach((li) => lis.includes(li) || li.remove());
-  lis.forEach((li, i) => liste.children[i] !== li && liste.insertBefore(li, liste.children[i] || null));
-  if (actif?.isConnected && actif !== document.activeElement) actif.focus({ preventScroll: true });
-  if (calme()) return;
-  let rang = 0;
-  const attendre = $("equipe").classList.contains("entree") ? 420 : 0;
-  lis.forEach((li) => {
-    const a = avant.get(li.dataset.membre);
-    if (!a) {
-      li.animate([{ opacity: 0, transform: "translateY(34px) scale(0.96)" }, { opacity: 1, transform: "none" }], {
-        duration: 520, delay: attendre + Math.min(rang++, 10) * 55, easing: DOUX, fill: "backwards",
-      });
-      return;
-    }
-    const b = li.getBoundingClientRect();
-    const [dx, dy] = [a.left - b.left, a.top - b.top];
-    if (dx || dy) li.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 480, easing: DOUX });
-  });
+  placer(liste, lis, $("equipe").classList.contains("entree") ? 420 : 0);
 }
 
 function nouvelleCarte(uid) {

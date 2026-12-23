@@ -329,7 +329,7 @@ function courbeMini(el, valeurs) {
 
 function barresMini(el, liste) {
   const max = Math.max(1, ...liste.map((x) => x.n));
-  el.innerHTML = `<div class="tb-mini-barres">${liste.map((x, i) => `<i style="--i:${i};background:${x.n ? x.c : "#D9DCE3"};height:${x.n ? 14 + (x.n / max) * 86 : 8}%" data-bulle="${x.nom} : ${x.n}"></i>`).join("")}</div>`;
+  el.innerHTML = `<div class="tb-mini-barres">${liste.map((x, i) => `<i style="--i:${i};background:${x.n ? x.c : "var(--border)"};height:${x.n ? 14 + (x.n / max) * 86 : 8}%" data-bulle="${x.nom} : ${x.n}"></i>`).join("")}</div>`;
 }
 
 // Cadran de 24 heures : minuit en haut, midi en bas.
@@ -385,7 +385,7 @@ function fichesCasernes(el, ev) {
       const part = Math.round((clos / l.length) * 100);
       const prise = mediane(l.map((r) => delaiPrise(r)));
       return `<section class="tb-caserne ${graves ? "grave" : ""}" style="--i:${Math.min(i, 10)}"><h3>${escapeHtml(c.name)}</h3>${c.approx ? "<small>Position approximative</small>" : ""}
-        <div><svg viewBox="-34 -34 68 68" role="img" aria-label="${part} % clôturés"><circle r="28" fill="none" stroke="#E4E8F0" stroke-width="8"/>${clos ? anneau([{ n: clos, color: "#1E6091" }, { n: l.length - clos, color: "transparent" }], l.length, 28, 8) : ""}<text y="2">${part} %</text><text class="petit" y="13">clôturés</text></svg>
+        <div><svg viewBox="-34 -34 68 68" role="img" aria-label="${part} % clôturés"><circle r="28" fill="none" class="tb-piste-rond" stroke-width="8"/>${clos ? anneau([{ n: clos, color: "#1E6091" }, { n: l.length - clos, color: "transparent" }], l.length, 28, 8) : ""}<text y="2">${part} %</text><text class="petit" y="13">clôturés</text></svg>
         <dl><dt>Événements</dt><dd>${l.length}</dd><dt>En cours</dt><dd>${l.length - clos}</dd><dt>Avec danger</dt><dd class="${graves ? "rouge" : ""}">${graves}</dd><dt>Délai médian</dt><dd>${duree(prise)}</dd></dl></div></section>`;
     })
     .join("");
@@ -490,7 +490,7 @@ function danger(el, ev) {
   if (el.dataset.cle === cle) return;
   el.dataset.cle = cle;
   const parts = DANGERS_BARRE.map((d) => ({ ...d, n: n[d.id] || 0, bulle: `${d.label} : ${n[d.id] || 0} sur ${ev.length}` }));
-  el.innerHTML = `<svg viewBox="-70 -70 140 140" aria-hidden="true"><circle r="56" fill="none" stroke="#E4E8F0" stroke-width="14"/>${ev.length ? anneau(parts, ev.length, 56, 14) : ""}<text class="grand" y="6">${n.oui || 0}</text><text y="24">avec danger</text></svg>
+  el.innerHTML = `<svg viewBox="-70 -70 140 140" aria-hidden="true"><circle r="56" fill="none" class="tb-piste-rond" stroke-width="14"/>${ev.length ? anneau(parts, ev.length, 56, 14) : ""}<text class="grand" y="6">${n.oui || 0}</text><text y="24">avec danger</text></svg>
     <ul>${parts.map((d) => `<li><i style="background:${d.color}"></i><span>${d.label}</span><b>${d.n}</b></li>`).join("")}</ul>`;
 }
 
@@ -519,6 +519,7 @@ function brancherBulle(el) {
 function creerFilm() {
   const map = L.map("tb-carte-film", { scrollWheelZoom: false }).setView([14.7167, -17.4677], 10);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    className: "plan",
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
