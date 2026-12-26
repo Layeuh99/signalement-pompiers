@@ -12,7 +12,7 @@
     (function () {
       var t = null;
       try { t = localStorage.getItem("alerte-secours-theme"); } catch (e) {}
-      document.documentElement.dataset.theme = t === "sombre" ? "sombre" : "clair";
+      document.documentElement.dataset.theme = t === "sombre" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) ? "sombre" : "clair";
     })();
   </script>
   <link rel="manifest" href="manifest.webmanifest" />
@@ -229,18 +229,39 @@
           </div>
           <div id="pompier-stats" class="pompier-stats hidden"></div>
           <div id="pompier-moi" class="moi hidden">
-            <section class="moi-carte moi-identite"><span class="eq-avatar" id="moi-avatar"></span><div><b id="session-nom"></b><span id="moi-email"></span></div></section>
-            <section class="moi-carte">
+            <section class="moi-tete"><svg class="moi-vagues" viewBox="0 0 800 260" preserveAspectRatio="none" aria-hidden="true"><g class="mv1"><path d="M0 65C17 68 67 81 100 81C133 81 167 71 200 66C233 61 267 54 300 50C333 46 367 46 400 42C433 38 467 31 500 26C533 20 567 11 600 11C633 11 667 18 700 27C733 36 767 56 800 65C833 74 867 81 900 81C933 81 967 71 1000 66C1033 61 1067 54 1100 50C1133 46 1167 46 1200 42C1233 38 1267 31 1300 26C1333 20 1367 11 1400 11C1433 11 1467 18 1500 27C1533 36 1567 56 1600 65C1633 74 1667 81 1700 81C1733 81 1767 71 1800 66C1833 61 1867 54 1900 50C1933 46 1967 46 2000 42C2033 38 2067 31 2100 26C2133 20 2167 11 2200 11C2233 11 2267 18 2300 27C2333 36 2383 59 2400 65V460H0Z"/></g><g class="mv2"><path d="M0 134C17 130 67 118 100 112C133 106 167 103 200 99C233 95 267 93 300 88C333 82 367 70 400 66C433 61 467 56 500 61C533 65 567 82 600 94C633 106 667 125 700 132C733 139 767 137 800 134C833 130 867 118 900 112C933 106 967 103 1000 99C1033 95 1067 93 1100 88C1133 82 1167 70 1200 66C1233 61 1267 56 1300 61C1333 65 1367 82 1400 94C1433 106 1467 125 1500 132C1533 139 1567 137 1600 134C1633 130 1667 118 1700 112C1733 106 1767 103 1800 99C1833 95 1867 93 1900 88C1933 82 1967 70 2000 66C2033 61 2067 56 2100 61C2133 65 2167 82 2200 94C2233 106 2267 125 2300 132C2333 139 2383 133 2400 134V460H0Z"/></g><g class="mv3"><path d="M0 158C17 157 67 152 100 149C133 145 167 141 200 135C233 130 267 118 300 115C333 113 367 113 400 120C433 127 467 147 500 158C533 169 567 183 600 186C633 190 667 183 700 178C733 174 767 163 800 158C833 153 867 152 900 149C933 145 967 141 1000 135C1033 130 1067 118 1100 115C1133 113 1167 113 1200 120C1233 127 1267 147 1300 158C1333 169 1367 183 1400 186C1433 190 1467 183 1500 178C1533 174 1567 163 1600 158C1633 153 1667 152 1700 149C1733 145 1767 141 1800 135C1833 130 1867 118 1900 115C1933 113 1967 113 2000 120C2033 127 2067 147 2100 158C2133 169 2167 183 2200 186C2233 190 2267 183 2300 178C2333 174 2383 162 2400 158V460H0Z"/></g></svg>
+              <div class="moi-qui"><span class="eq-avatar" id="moi-avatar"></span><div><b id="session-nom"></b><em id="moi-role"></em><span id="moi-email"></span></div></div>
+            </section>
+            <section class="moi-carte moi-chiffres" aria-label="Alertes de la période chargée">
+              <button type="button" data-aller="ouvertes"><i data-lucide="bell"></i><b id="moi-ouvertes">0</b><span>Ouvertes</span></button>
+              <button type="button" data-aller="ouvertes"><i data-lucide="triangle-alert"></i><b id="moi-danger">0</b><span>En danger</span></button>
+              <button type="button" data-aller="clos"><i data-lucide="circle-check"></i><b id="moi-closes">0</b><span>Clôturées</span></button>
+            </section>
+            <section class="moi-bloc">
               <h3>Apparence</h3>
-              <div class="theme-choix" role="group" aria-label="Apparence"><i></i>
-        <button type="button" data-theme-choix="clair"><i data-lucide="sun"></i> Clair</button><button type="button" data-theme-choix="sombre"><i data-lucide="moon"></i> Sombre</button></div>
+              <div class="ap-choix" role="group" aria-label="Apparence">
+                <button type="button" data-theme-choix="clair"><span class="ap-mini clair"><i></i><i></i><i></i></span><span><i data-lucide="sun"></i> Clair</span></button>
+                <button type="button" data-theme-choix="sombre"><span class="ap-mini sombre"><i></i><i></i><i></i></span><span><i data-lucide="moon"></i> Sombre</span></button>
+                <button type="button" data-theme-choix="auto"><span class="ap-mini clair"><i></i><i></i><i></i></span><span class="ap-mini sombre moitie"><i></i><i></i><i></i></span><span><i data-lucide="smartphone"></i> Auto</span></button>
+              </div>
             </section>
-            <section class="moi-carte moi-liens">
-              <button id="equipe-btn" type="button" class="hidden"><i data-lucide="users"></i><span>Gérer les comptes</span><i data-lucide="chevron-right"></i></button>
-              <button id="compte-btn" type="button"><i data-lucide="key-round"></i><span>Changer mon mot de passe</span><i data-lucide="chevron-right"></i></button>
-              <button id="corbeille-btn" type="button"><i data-lucide="trash-2"></i><span>Corbeille</span><b id="corbeille-nombre"></b><i data-lucide="chevron-right"></i></button>
-              <button id="pompier-logout-btn" type="button" class="rouge"><i data-lucide="log-out"></i><span>Se déconnecter</span></button>
+            <section class="moi-bloc">
+              <h3>Alarme</h3>
+              <div class="moi-carte moi-liens">
+                <button id="moi-son" type="button" role="switch" aria-checked="false"><span class="moi-rond"><i data-lucide="bell-ring"></i></span><span class="moi-mots"><b>Sonnerie des alertes</b><small id="moi-son-etat"></small></span><span class="moi-inter"></span></button>
+              </div>
             </section>
+            <section class="moi-bloc">
+              <h3>Équipe et compte</h3>
+              <div class="moi-carte moi-liens">
+                <button id="equipe-btn" type="button" class="hidden"><span class="moi-rond"><i data-lucide="users"></i></span><span class="moi-mots"><b>Gérer les comptes</b><small>Pompiers et surveillants</small></span><i data-lucide="chevron-right"></i></button>
+                <button id="compte-btn" type="button"><span class="moi-rond"><i data-lucide="key-round"></i></span><span class="moi-mots"><b>Changer mon mot de passe</b><small>8 caractères au moins</small></span><i data-lucide="chevron-right"></i></button>
+                <button id="corbeille-btn" type="button"><span class="moi-rond"><i data-lucide="trash-2"></i></span><span class="moi-mots"><b>Corbeille</b><small>Alertes retirées de la liste</small></span><b id="corbeille-nombre"></b><i data-lucide="chevron-right"></i></button>
+              </div>
+            </section>
+            <div class="moi-carte moi-liens moi-sortie">
+              <button id="pompier-logout-btn" type="button" class="rouge"><span class="moi-rond"><i data-lucide="log-out"></i></span><span class="moi-mots"><b>Se déconnecter</b><small>Ferme la session sur cet appareil</small></span></button>
+            </div>
           </div>
         </div>
       </div>

@@ -6,11 +6,14 @@ import { calme } from "./anim.js";
 const CLE = "alerte-secours-theme";
 const racine = document.documentElement;
 const sombre = () => racine.dataset.theme === "sombre";
+const systeme = matchMedia("(prefers-color-scheme: dark)");
+let choisi = racine.dataset.theme || "clair"; // clair | sombre | auto (comme le téléphone)
+const effectif = () => (choisi === "auto" ? (systeme.matches ? "sombre" : "clair") : choisi);
 
 function appliquer(theme) {
   racine.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === "sombre" ? "#0B0D10" : "#1C1F23";
-  document.querySelectorAll("[data-theme-choix]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeChoix === theme));
+  document.querySelectorAll("[data-theme-choix]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeChoix === choisi));
   document.querySelectorAll("[data-theme-bascule]").forEach((b) => {
     b.setAttribute("aria-label", theme === "sombre" ? "Passer en mode clair" : "Passer en mode sombre");
     b.innerHTML = `<i data-lucide="${theme === "sombre" ? "sun" : "moon"}"></i>`;
@@ -18,13 +21,15 @@ function appliquer(theme) {
 }
 
 function choisir(theme, bouton) {
-  if (theme === racine.dataset.theme) return;
+  if (theme === choisi) return;
+  choisi = theme;
   try {
-    localStorage.setItem(CLE, theme);
+    localStorage.setItem(CLE, choisi);
   } catch {
     // Stockage refusé : le choix vaut jusqu'à la fermeture de la page.
   }
-  if (!document.startViewTransition || calme()) return appliquer(theme);
+  theme = effectif();
+  if (theme === racine.dataset.theme || !document.startViewTransition || calme()) return appliquer(theme);
   // Le nouveau mode s'étend en cercle depuis le bouton.
   const b = bouton.getBoundingClientRect();
   const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
@@ -49,5 +54,11 @@ export function initTheme() {
     const bascule = e.target.closest("[data-theme-bascule]");
     if (bascule) choisir(sombre() ? "clair" : "sombre", bascule);
   });
-  appliquer(racine.dataset.theme || "clair");
+  try {
+    if (localStorage.getItem(CLE) === "auto") choisi = "auto";
+  } catch {
+    // Stockage refusé : mode clair.
+  }
+  systeme.addEventListener("change", () => choisi === "auto" && appliquer(effectif()));
+  appliquer(effectif());
 }

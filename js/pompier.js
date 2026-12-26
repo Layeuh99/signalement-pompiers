@@ -3,7 +3,7 @@ import { renderReportCard, basculerPlus, updateCaserneDistance } from "./reportC
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
 import { TYPES, dangerDe, estClos } from "./constants.js";
 import { showToast, timeAgo } from "./utils.js";
-import { ecrire, placer, initiales, calme } from "./anim.js";
+import { ecrire, placer, initiales, calme, DOUX } from "./anim.js";
 import { bindReportActions, effacer } from "./actions.js";
 import { oublierPhotos } from "./photos.js";
 import { organiser, parGravite } from "./groupes.js";
@@ -64,6 +64,8 @@ export async function initPompierView() {
   initEquipe();
   els.equipeBtn = document.getElementById("equipe-btn");
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
+  document.getElementById("moi-son").addEventListener("click", toggleAlerts);
+  els.moi.querySelectorAll("[data-aller]").forEach((b) => b.addEventListener("click", () => (filtrer(b.dataset.aller), allerA("list"))));
   els.loginForm.addEventListener("submit", handleLogin);
   document.getElementById("oubli-ouvrir").addEventListener("click", () => modeConnexion("oubli"));
   document.getElementById("oubli-retour").addEventListener("click", () => modeConnexion("connexion"));
@@ -125,7 +127,8 @@ export async function initPompierView() {
     arreterProfil = suivreProfil(
       user.uid,
       (profil) => {
-        els.session.textContent = `${profil?.nom || user.email} (${ROLES[profil?.role] || "Pompier"})`;
+        els.session.textContent = profil?.nom || user.email;
+        document.getElementById("moi-role").textContent = ROLES[profil?.role] || "Pompier";
         document.getElementById("moi-email").textContent = user.email;
         document.getElementById("moi-avatar").textContent = initiales(profil?.nom || user.email);
         state.admin = estAdmin(profil);
@@ -331,6 +334,7 @@ async function toggleAlerts() {
     if (window.Notification?.permission === "denied") showToast("Notifications refusées par le navigateur. Le son reste actif.");
   }
   afficherGarde();
+  afficherMoi();
 }
 
 // « J'ai vu l'alerte » : l'alarme s'arrête sur tous les appareils.
@@ -378,9 +382,13 @@ function allerA(vue, bouton) {
   state.view = vue;
   updateViewToggleUI();
   if (vue === "stats" && avant !== "stats") ouvrirStats(els.stats, bouton);
+  if (vue === "moi" && avant !== "moi") {
+    afficherMoi(true);
+    if (!calme()) [...els.moi.children].forEach((e, i) => e.animate([{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: i * 55, easing: DOUX, fill: "backwards" }));
+  }
   if (vue !== avant) {
     window.scrollTo(0, 0);
-    const page = { list: els.panels, map: els.panels, moi: els.moi }[vue];
+    const page = { list: els.panels, map: els.panels }[vue];
     if (page && !calme()) page.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
   requestAnimationFrame(() => map?.invalidateSize());
@@ -410,6 +418,30 @@ function updateViewToggleUI() {
   els.colonne.classList.toggle("hidden", vue !== "list");
   els.mapContainer.classList.toggle("hidden", vue !== "map");
   if (vue === "stats") afficherStats();
+}
+
+// Page « Moi » : chiffres du moment et état de la sonnerie.
+function afficherMoi(animer = false) {
+  const ouvertes = state.evenements.filter((r) => !estClos(r));
+  const n = { ouvertes: ouvertes.length, danger: ouvertes.filter((r) => dangerDe(r).id === "oui").length, closes: state.evenements.length - ouvertes.length };
+  for (const [cle, valeur] of Object.entries(n)) {
+    const el = document.getElementById(`moi-${cle}`);
+    cancelAnimationFrame(el.trame);
+    if (!animer || calme() || !valeur) {
+      el.textContent = valeur;
+      continue;
+    }
+    const debut = performance.now();
+    const pas = (t) => {
+      const p = Math.min(1, Math.max(0, (t - debut) / 700));
+      el.textContent = Math.round(valeur * (1 - (1 - p) ** 3));
+      if (p < 1) el.trame = requestAnimationFrame(pas);
+    };
+    el.trame = requestAnimationFrame(pas);
+  }
+  const son = sonActif();
+  document.getElementById("moi-son").setAttribute("aria-checked", son);
+  document.getElementById("moi-son-etat").textContent = son ? "Activée tant que l'application est ouverte" : "Coupée sur cet appareil";
 }
 
 const FILTRES = {
@@ -445,6 +477,7 @@ function renderFilters() {
   nombre.textContent = nouveaux;
   nombre.classList.toggle("hidden", !nouveaux);
   document.getElementById("corbeille-nombre").textContent = state.corbeille.length || "";
+  afficherMoi();
 }
 
 const parIdentifiant = (id) => state.evenements.find((r) => r.id === id) || state.corbeille.find((r) => r.id === id);
