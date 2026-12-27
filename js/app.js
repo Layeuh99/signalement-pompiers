@@ -48,8 +48,26 @@ Object.entries(onglets).forEach(([nom, btn]) => btn.addEventListener("click", ()
 window.addEventListener("hashchange", afficherVue);
 
 // Installation sur l'écran d'accueil et ouverture avec un réseau faible.
+// Une nouvelle version se télécharge pendant qu'on utilise l'ancienne, puis sert
+// à l'ouverture suivante. On recharge tout de suite seulement si personne n'a
+// encore touché l'écran : après, cela couperait l'alarme ou effacerait un
+// formulaire commencé.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch((err) => console.warn("Mode hors ligne indisponible :", err));
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => window.premierAppui || location.reload(), { once: true });
+  }
+  navigator.serviceWorker
+    .register("sw.js")
+    .then((reg) => {
+      // Application laissée ouverte : on cherche une mise à jour au retour.
+      let verifie = Date.now();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden || Date.now() - verifie < 3600000) return;
+        verifie = Date.now();
+        reg.update().catch(() => {});
+      });
+    })
+    .catch((err) => console.warn("Mode hors ligne indisponible :", err));
 }
 
 // Écran d'ouverture. Un témoin ne doit pas attendre : il s'efface dès que la
