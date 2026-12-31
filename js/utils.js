@@ -37,11 +37,9 @@ export function timeAgo(ts) {
   return new Date(ts).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 }
 
-export function escapeHtml(str) {
-  const div = document.createElement("div");
-  div.textContent = str ?? "";
-  return div.innerHTML;
-}
+// Rend un texte inoffensif dans du HTML, y compris entre guillemets (attribut).
+const ENTITES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+export const escapeHtml = (texte) => String(texte ?? "").replace(/[&<>"']/g, (c) => ENTITES[c]);
 
 // Notification discrète en bas de l'écran, remplace les alert() du navigateur.
 export function showToast(message, type = "info") {

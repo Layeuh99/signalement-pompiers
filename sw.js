@@ -2,12 +2,12 @@
 // même avec un réseau lent ou coupé. Une version est téléchargée en entier avant
 // de servir : deux versions ne se mélangent jamais. À changer à chaque mise en
 // ligne. Les données Firebase (alertes, comptes) ne passent pas par ce cache.
-const VERSION = 26;
+const VERSION = 27;
 const CACHE = `alerte-secours-complet-${VERSION}`;
 const OUTILS = "alerte-secours-outils"; // bibliothèque Firebase, figée par son numéro de version
-const FIREBASE = ["app", "auth", "firestore"].map((m) => `https://www.gstatic.com/firebasejs/10.13.0/firebase-${m}.js`);
+const FIREBASE = ["app", "app-check", "auth", "firestore"].map((m) => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${m}.js`);
 const FICHIERS = ["./", "index.html", "css/style.css", "icons/ouverture.webp", "css/vendor-leaflet.css", "js/vendor/lucide.min.js", "js/vendor/leaflet.js",
-  ...["app", "citoyen", "pompier", "constants", "utils", "reports", "auth", "firebase-config", "map", "reportCard", "casernes", "routing", "tomtom-config", "groupes", "stats", "actions", "fiche", "equipe", "photos", "session", "alarme", "garde", "anim", "theme", "icones"].map((f) => `js/${f}.js`)];
+  ...["app", "citoyen", "pompier", "constants", "utils", "reports", "auth", "firebase-config", "map", "reportCard", "casernes", "routing", "tomtom-config", "groupes", "stats", "actions", "fiche", "equipe", "photos", "session", "alarme", "garde", "anim", "theme", "icones", "sauvegarde"].map((f) => `js/${f}.js`)];
 
 const adresse = (f) => new URL(f, self.registration.scope).href;
 const CONNUS = new Set(FICHIERS.map(adresse));
@@ -39,6 +39,9 @@ self.addEventListener("activate", (e) => {
     caches
       .keys()
       .then((n) => Promise.all(n.filter((x) => x.startsWith("alerte-secours-") && x !== CACHE && (LOCAL || x !== OUTILS)).map((x) => caches.delete(x))))
+      // Retire la bibliothèque Firebase d'une version précédente.
+      .then(() => caches.open(OUTILS))
+      .then(async (o) => Promise.all((await o.keys()).filter((r) => !FIREBASE.includes(r.url)).map((r) => o.delete(r))))
       .then(() => self.clients.claim())
   );
 });

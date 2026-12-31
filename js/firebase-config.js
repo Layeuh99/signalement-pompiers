@@ -8,8 +8,9 @@
 // depuis le CDN officiel via des imports ES Modules, supportés nativement
 // par tous les navigateurs modernes (et donc compatibles XAMPP / Apache).
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { initializeFirestore } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
+import { initializeFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // ⚠️ Remplace ces valeurs par celles de TON projet Firebase
 // (Console Firebase > Paramètres du projet > Tes applications > Config SDK)
@@ -23,6 +24,17 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
+
+// Vérification invisible (App Check). Le navigateur prouve à Google qu'il ouvre
+// bien ce site, sans question ni image à cocher. Cette clé est publique et ne
+// marche que sur le domaine choisi à sa création. Vide : vérification coupée.
+// Elle démarre dès l'accueil, pour être prête avant que le témoin envoie.
+export const CLE_APP_CHECK = "";
+if (CLE_APP_CHECK) {
+  // Sur le PC de développement, la console affiche un jeton à déclarer dans Firebase.
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(CLE_APP_CHECK), isTokenAutoRefreshEnabled: true });
+}
 
 // useFetchStreams: false → force Firestore à utiliser du long-polling XHR
 // classique plutôt que le streaming fetch. Sans ça, la connexion temps réel

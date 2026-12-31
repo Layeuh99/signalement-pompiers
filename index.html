@@ -2,6 +2,10 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+  <!-- Seuls les scripts et services listés ici peuvent être utilisés. Si le script
+       ci-dessous change, son empreinte sha256 doit être recalculée. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ 'sha256-GqallpAQMbWWl+bx6T+/0XFWQfCauq/huY1Y+jp80Fc='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/ https://nominatim.openstreetmap.org https://router.project-osrm.org https://api.tomtom.com; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1C1F23" />
   <meta name="description" content="Application de signalement d'urgence en temps réel pour sapeurs-pompiers." />
@@ -47,7 +51,7 @@
   <link rel="stylesheet" href="css/vendor-leaflet.css" />
 
   <header class="topbar">
-    <a class="brand" href="#accueil" aria-label="Retour à l'accueil">
+    <a class="brand" href="#accueil" aria-label="ALERTE SECOURS, retour à l'accueil">
       <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M12 2C8 2 5 5 5 9v4l-2 4h18l-2-4V9c0-4-3-7-7-7z" fill="#D62828"/>
         <circle cx="12" cy="20" r="1.6" fill="#D62828"/>
@@ -157,13 +161,19 @@
         </div>
 
         <div class="enquete-envoi">
+          <div id="echec-envoi" class="echec hidden" role="alert">
+            <b id="echec-titre"></b>
+            <p>Appelez le 18 maintenant. Vos réponses restent ici, vous pourrez réessayer après l'appel.</p>
+            <a class="urgence-call" href="tel:18"><i data-lucide="phone"></i> Appeler le 18</a>
+          </div>
           <button type="submit" id="send-btn">Envoyer</button>
+          <p id="mention-recaptcha" class="mention hidden">Envoi protégé par reCAPTCHA de Google : <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">confidentialité</a> et <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer">conditions</a>.</p>
         </div>
       </form>
 
       <div id="citoyen-success" class="success-panel hidden">
         <div class="success-icon"><i data-lucide="check"></i></div>
-        <h2>Signalement enregistré</h2>
+        <h1>Signalement enregistré</h1>
         <ol id="suivi" class="suivi" aria-live="polite">
           <li><b>Enregistré</b><span>En attente de lecture par un pompier</span></li>
           <li><b>Pris en charge</b><span>Une caserne traite votre signalement</span></li>
@@ -179,6 +189,7 @@
 
     <!-- ===================== VUE POMPIERS ===================== -->
     <section id="view-pompier" class="view hidden">
+      <h1 class="pour-lecteur">Espace pompiers</h1>
       <div id="pompier-login" class="connexion" data-mode="connexion">
         <div class="cx-scene">
           <svg class="cx-vagues" viewBox="0 0 800 460" preserveAspectRatio="none" aria-hidden="true"><g class="cx-v1"><path d="M0 65C17 68 67 81 100 81C133 81 167 71 200 66C233 61 267 54 300 50C333 46 367 46 400 42C433 38 467 31 500 26C533 20 567 11 600 11C633 11 667 18 700 27C733 36 767 56 800 65C833 74 867 81 900 81C933 81 967 71 1000 66C1033 61 1067 54 1100 50C1133 46 1167 46 1200 42C1233 38 1267 31 1300 26C1333 20 1367 11 1400 11C1433 11 1467 18 1500 27C1533 36 1567 56 1600 65C1633 74 1667 81 1700 81C1733 81 1767 71 1800 66C1833 61 1867 54 1900 50C1933 46 1967 46 2000 42C2033 38 2067 31 2100 26C2133 20 2167 11 2200 11C2233 11 2267 18 2300 27C2333 36 2383 59 2400 65V460H0Z"/></g><g class="cx-v2"><path d="M0 134C17 130 67 118 100 112C133 106 167 103 200 99C233 95 267 93 300 88C333 82 367 70 400 66C433 61 467 56 500 61C533 65 567 82 600 94C633 106 667 125 700 132C733 139 767 137 800 134C833 130 867 118 900 112C933 106 967 103 1000 99C1033 95 1067 93 1100 88C1133 82 1167 70 1200 66C1233 61 1267 56 1300 61C1333 65 1367 82 1400 94C1433 106 1467 125 1500 132C1533 139 1567 137 1600 134C1633 130 1667 118 1700 112C1733 106 1767 103 1800 99C1833 95 1867 93 1900 88C1933 82 1967 70 2000 66C2033 61 2067 56 2100 61C2133 65 2167 82 2200 94C2233 106 2267 125 2300 132C2333 139 2383 133 2400 134V460H0Z"/></g><g class="cx-v3"><path d="M0 158C17 157 67 152 100 149C133 145 167 141 200 135C233 130 267 118 300 115C333 113 367 113 400 120C433 127 467 147 500 158C533 169 567 183 600 186C633 190 667 183 700 178C733 174 767 163 800 158C833 153 867 152 900 149C933 145 967 141 1000 135C1033 130 1067 118 1100 115C1133 113 1167 113 1200 120C1233 127 1267 147 1300 158C1333 169 1367 183 1400 186C1433 190 1467 183 1500 178C1533 174 1567 163 1600 158C1633 153 1667 152 1700 149C1733 145 1767 141 1800 135C1833 130 1867 118 1900 115C1933 113 1967 113 2000 120C2033 127 2067 147 2100 158C2133 169 2167 183 2200 186C2233 190 2267 183 2300 178C2333 174 2383 162 2400 158V460H0Z"/></g><g class="cx-v4"><path d="M0 192C17 189 67 183 100 178C133 173 167 163 200 162C233 161 267 164 300 171C333 179 367 197 400 206C433 215 467 225 500 227C533 228 567 221 600 216C633 212 667 204 700 200C733 195 767 195 800 192C833 188 867 183 900 178C933 173 967 163 1000 162C1033 161 1067 164 1100 171C1133 179 1167 197 1200 206C1233 215 1267 225 1300 227C1333 228 1367 221 1400 216C1433 212 1467 204 1500 200C1533 195 1567 195 1600 192C1633 188 1667 183 1700 178C1733 173 1767 163 1800 162C1833 161 1867 164 1900 171C1933 179 1967 197 2000 206C2033 215 2067 225 2100 227C2133 228 2167 221 2200 216C2233 212 2267 204 2300 200C2333 195 2383 193 2400 192V460H0Z"/></g></svg>
@@ -240,7 +251,7 @@
               <button type="button" data-aller="clos"><i data-lucide="circle-check"></i><b id="moi-closes">0</b><span>Clôturées</span></button>
             </section>
             <section class="moi-bloc">
-              <h3>Apparence</h3>
+              <h2>Apparence</h2>
               <div class="ap-choix" role="group" aria-label="Apparence">
                 <button type="button" data-theme-choix="clair"><span class="ap-mini clair"><i></i><i></i><i></i></span><span><i data-lucide="sun"></i> Clair</span></button>
                 <button type="button" data-theme-choix="sombre"><span class="ap-mini sombre"><i></i><i></i><i></i></span><span><i data-lucide="moon"></i> Sombre</span></button>
@@ -248,16 +259,17 @@
               </div>
             </section>
             <section class="moi-bloc">
-              <h3>Alarme</h3>
+              <h2>Alarme</h2>
               <div class="moi-carte moi-liens">
                 <button id="moi-son" type="button" role="switch" aria-checked="false"><span class="moi-rond"><i data-lucide="bell-ring"></i></span><span class="moi-mots"><b>Sonnerie des alertes</b><small id="moi-son-etat"></small></span><span class="moi-inter"></span></button>
               </div>
             </section>
             <section class="moi-bloc">
-              <h3>Équipe et compte</h3>
+              <h2>Équipe et compte</h2>
               <div class="moi-carte moi-liens">
                 <button id="equipe-btn" type="button" class="hidden"><span class="moi-rond"><i data-lucide="users"></i></span><span class="moi-mots"><b>Gérer les comptes</b><small>Pompiers et surveillants</small></span><i data-lucide="chevron-right"></i></button>
                 <button id="compte-btn" type="button"><span class="moi-rond"><i data-lucide="key-round"></i></span><span class="moi-mots"><b>Changer mon mot de passe</b><small>8 caractères au moins</small></span><i data-lucide="chevron-right"></i></button>
+                <button id="sauvegarde-btn" type="button" class="hidden"><span class="moi-rond"><i data-lucide="database-backup"></i></span><span class="moi-mots"><b>Sauvegarder les données</b><small id="sauvegarde-etat">Un fichier à garder hors ligne</small></span><i data-lucide="chevron-right"></i></button>
                 <button id="corbeille-btn" type="button"><span class="moi-rond"><i data-lucide="trash-2"></i></span><span class="moi-mots"><b>Corbeille</b><small>Alertes retirées de la liste</small></span><b id="corbeille-nombre"></b><i data-lucide="chevron-right"></i></button>
               </div>
             </section>

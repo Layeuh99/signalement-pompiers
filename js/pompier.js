@@ -1,3 +1,4 @@
+import { sauvegarder } from "./sauvegarde.js";
 import { subscribeToReports, marquerVues, definirAuteurVue } from "./reports.js";
 import { renderReportCard, basculerPlus, updateCaserneDistance } from "./reportCard.js";
 import { initMap, renderMarkers, openReportPopup } from "./map.js";
@@ -63,6 +64,8 @@ export async function initPompierView() {
   initGarde({ surChangement: () => (afficherAlarme(), afficherMembres()), sonActif, activerSon: () => sonActif() || toggleAlerts(), basculerSon: toggleAlerts });
   initEquipe();
   els.equipeBtn = document.getElementById("equipe-btn");
+  els.sauvegardeBtn = document.getElementById("sauvegarde-btn");
+  els.sauvegardeBtn.addEventListener("click", sauvegarder);
   document.getElementById("oubli-btn").addEventListener("click", motDePasseOublie);
   document.getElementById("moi-son").addEventListener("click", toggleAlerts);
   els.moi.querySelectorAll("[data-aller]").forEach((b) => b.addEventListener("click", () => (filtrer(b.dataset.aller), allerA("list"))));
@@ -133,6 +136,7 @@ export async function initPompierView() {
         document.getElementById("moi-avatar").textContent = initiales(profil?.nom || user.email);
         state.admin = estAdmin(profil);
         els.equipeBtn.classList.toggle("hidden", !state.admin);
+        els.sauvegardeBtn.classList.toggle("hidden", !state.admin);
         if (!estAdmin(profil)) fermerEquipe();
         if (estActif(profil)) {
           suivreGarde(user.uid, profil);
@@ -175,6 +179,7 @@ function fermerAcces() {
   unsubscribe = null;
   fermerEquipe();
   els.equipeBtn.classList.add("hidden");
+  els.sauvegardeBtn.classList.add("hidden");
   state.reports = [];
   state.evenements = [];
   state.corbeille = [];

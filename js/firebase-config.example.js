@@ -10,8 +10,8 @@
 // depuis le CDN officiel via des imports ES Modules, supportés nativement
 // par tous les navigateurs modernes (et donc compatibles XAMPP / Apache).
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { initializeFirestore } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { initializeFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // ⚠️ Remplace ces valeurs par celles de TON projet Firebase
 // (Console Firebase > Paramètres du projet > Tes applications > Config SDK)

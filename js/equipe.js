@@ -6,7 +6,7 @@ import {
   updateDoc,
   writeBatch,
   serverTimestamp,
-} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { auth, creerCompte, envoyerLienMotDePasse, changerMotDePasse } from "./auth.js";
 import { libererSi, quiGarde } from "./garde.js";

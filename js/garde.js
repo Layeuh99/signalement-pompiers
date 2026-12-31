@@ -4,7 +4,7 @@
 // l'historique (collection "gardes"), que personne ne peut modifier.
 import {
   collection, doc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch,
-} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { ecrire } from "./anim.js";
 import { escapeHtml, showToast } from "./utils.js";
@@ -207,7 +207,7 @@ async function listeSurveillants() {
   if (!l.length) return `<li class="vide">Aucun autre surveillant. Le super admin peut en nommer un dans « Gérer les comptes ».</li>`;
   return l
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr"))
-    .map((m) => `<li><div class="membre-tete"><b>${escapeHtml(m.nom)}</b><button type="button" class="membre-btn" data-uid="${m.uid}" data-nom="${escapeHtml(m.nom).replace(/"/g, "&quot;")}">Choisir</button></div>
+    .map((m) => `<li><div class="membre-tete"><b>${escapeHtml(m.nom)}</b><button type="button" class="membre-btn" data-uid="${m.uid}" data-nom="${escapeHtml(m.nom)}">Choisir</button></div>
       <span>${m.role === "admin" ? "Super admin" : "Surveillant"}</span></li>`)
     .join("");
 }

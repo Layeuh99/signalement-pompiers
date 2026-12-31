@@ -145,13 +145,10 @@ sortant vers Google Maps). Sur la carte, ouvrir le popup d'un signalement trace
 l'itinéraire routier réel entre la caserne et le lieu du signalement.
 
 `js/routing.js` calcule cet itinéraire via la **TomTom Routing API**
-(`traffic=true`), qui tient compte du trafic temps réel (distance, durée et
-retard dû au trafic) — clé gratuite sur https://developer.tomtom.com. Si la clé
-n'est pas configurée ou que le service est indisponible, l'app retombe
-automatiquement sur [OSRM](http://project-osrm.org/) (gratuit, sans clé, mais
-sans notion de trafic). Comme pour Firebase, la clé TomTom est prévue pour un
-usage côté client ; pense à la restreindre par domaine (HTTP referrer) dans le
-tableau de bord TomTom avant un usage en production.
+(`traffic=true`) quand une clé est présente dans `js/tomtom-config.js`. Cette clé
+est visible par tous : elle doit être limitée au domaine `layeuh99.github.io` et au
+produit Routing API sur https://developer.tomtom.com. Sans clé, ou en cas de panne,
+l'application utilise [OSRM](http://project-osrm.org/), sans le trafic.
 
 Sur la carte, tracer un itinéraire affiche aussi une **feuille de route**
 (panneau en bas à droite, façon Network Analyst d'ArcGIS Pro) : liste des
@@ -163,7 +160,6 @@ Cliquer sur une étape centre la carte sur ce point.
 
 ## Prochaines étapes suggérées
 
-- **Sécuriser Firestore** : restreindre `firestore.rules` avec Firebase Auth (comptes pompiers).
 - **Notifications** : Firebase Cloud Messaging pour alerter même app/onglet fermé.
 - **Export vers ArcGIS Online / QGIS** : export périodique des signalements Firestore en GeoJSON.
 
@@ -254,3 +250,15 @@ ajouté à `firestore.rules`. Liens directs : `#signaler` et `#pompiers`.
 ## Icônes
 
 Types d'urgence : [Font Awesome Free 7](https://fontawesome.com) (CC BY 4.0) et [Material Design Icons](https://pictogrammers.com) (Apache 2.0). Autres icônes : [Lucide](https://lucide.dev) (ISC). Les dessins sont dans `js/icones.js`. Le triangle rouge est réservé aux alertes avec des personnes en danger ; ce n'est pas un panneau officiel.
+
+
+## Sécurité
+
+- **Vérification invisible** (`js/firebase-config.js`, `CLE_APP_CHECK`) : Firebase App Check avec reCAPTCHA Enterprise. Tant que la clé est vide, rien ne change. Avec une clé, regarder d'abord les mesures dans la console, puis activer le blocage sur Firestore seulement.
+- **Identifiant des signalements** : 20 lettres et chiffres, imposés par `firestore.rules`. L'application n'affiche pas un signalement dont l'identifiant contient autre chose.
+- **Politique de sécurité (CSP)** dans `index.html` : tout nouveau service (carte, trajet) doit y être ajouté. Si le petit script du haut de page change, recalculer son empreinte sha256, affichée par la console du navigateur.
+- **Texte venu d'un formulaire** : toujours passer par `escapeHtml` avant de l'écrire dans la page.
+
+## Sauvegarde
+
+« Moi », « Sauvegarder les données » (super admin) télécharge un fichier JSON : signalements, photos, équipe et gardes. Il contient des noms et des numéros : le garder hors ligne, jamais dans ce dépôt. Les mots de passe n'y sont pas. Pour le remettre dans une base : `outils/restaurer.mjs`, à lancer sur un PC, qui n'écrase jamais un document présent.

@@ -2,6 +2,7 @@ import { TYPES, DANGERS, STATUTS, MODE_DEMO } from "./constants.js";
 import { iconeType } from "./icones.js";
 import { resizeImage, showToast } from "./utils.js";
 import { addReport, subscribeToSuivi } from "./reports.js";
+import { CLE_APP_CHECK } from "./firebase-config.js";
 
 const state = {
   type: null,
@@ -26,6 +27,7 @@ let geoMarker = null;
 
 export function initCitoyenView() {
   const $ = (id) => document.getElementById(id);
+  document.getElementById("mention-recaptcha").classList.toggle("hidden", !CLE_APP_CHECK);
   document.getElementById("demo-note").classList.toggle("hidden", !MODE_DEMO);
   // En démonstration, personne ne reçoit les signalements : on ne l'affirme pas.
   $("transmis").classList.toggle("hidden", MODE_DEMO);
@@ -51,6 +53,8 @@ export function initCitoyenView() {
     nomTemoin: $("nom-temoin"),
     telephone: $("telephone"),
     sendBtn: $("send-btn"),
+    echec: $("echec-envoi"),
+    echecTitre: $("echec-titre"),
   });
 
   // Mêmes choix et même ordre que le formulaire Survey123.
@@ -205,6 +209,7 @@ function fixerLieu(coords, zoom) {
   else {
     geoMarker = L.marker(point, {
       draggable: true,
+      title: "Lieu de l'incident",
       icon: L.divIcon({ className: "geo-pin", iconSize: [26, 26], iconAnchor: [13, 13] }),
     }).addTo(geoMap);
     geoMarker.on("dragend", () => {
@@ -292,6 +297,7 @@ async function handleSubmit(e) {
   state.sending = true;
   els.sendBtn.disabled = true;
   els.sendBtn.textContent = "Envoi en cours…";
+  els.echec.classList.add("hidden");
 
   try {
     // Un second appui attend le même envoi, pour ne pas créer de doublon.
@@ -317,12 +323,10 @@ async function handleSubmit(e) {
   } catch (err) {
     console.error(err);
     if (err?.code !== "timeout") pending = null;
-    showToast(
-      err?.code === "timeout"
-        ? "Envoi non confirmé, le réseau est trop faible. Appelez le 18."
-        : "Le signalement n'est pas parti. Appelez le 18.",
-      "error"
-    );
+    // Reste à l'écran, avec le bouton d'appel : un message bref pourrait être manqué.
+    els.echecTitre.textContent = err?.code === "timeout" ? "Envoi non confirmé, le réseau est trop faible." : "Le signalement n'est pas parti.";
+    els.echec.classList.remove("hidden");
+    els.echec.scrollIntoView({ behavior: "smooth", block: "center" });
   } finally {
     state.sending = false;
     els.sendBtn.disabled = false;

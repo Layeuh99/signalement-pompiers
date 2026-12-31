@@ -84,7 +84,8 @@ service cloud.firestore {
 
     match /reports/{reportId} {
       // Un témoin signale sans compte, avec des champs contrôlés.
-      allow create: if signalementValide();
+      // Identifiant tiré au hasard par Firebase : 20 lettres et chiffres, rien d'autre.
+      allow create: if reportId.matches('[A-Za-z0-9]{20}') && signalementValide();
       allow read: if estPompier();
       // Un pompier met à la corbeille et restaure. Seul l'administrateur efface
       // pour de bon, et seulement ce qui est déjà dans la corbeille.

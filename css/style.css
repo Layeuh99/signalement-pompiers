@@ -124,7 +124,7 @@ svg.lucide.spin {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.15em;
-  color: var(--rouge-vif);
+  color: #FF7466; /* l'en-tête est sombre dans les deux modes */
 }
 
 .role-switch {
@@ -264,7 +264,7 @@ textarea:focus, input:focus { outline: none; border-color: var(--texte); }
   margin: 0 auto 20px;
 }
 .success-icon svg.lucide { width: 30px; height: 30px; stroke-width: 3; }
-.success-panel h2 { font-size: 20px; margin-bottom: 8px; }
+.success-panel h1 { font-size: 20px; margin-bottom: 8px; }
 .success-panel p {
   font-size: 14px;
   color: var(--texte2);
@@ -923,7 +923,7 @@ body[data-vue="accueil"] #view-accueil { display: flex; flex-direction: column; 
 [data-theme="sombre"] .leaflet-container { background: #1A2026; }
 [data-theme="sombre"] :is(.leaflet-bar a, .leaflet-control-layers, .leaflet-popup-content-wrapper, .leaflet-popup-tip) { background: var(--surface); color: var(--texte); border-color: var(--border); }
 [data-theme="sombre"] .leaflet-bar a.leaflet-disabled { color: #6B7580; }
-[data-theme="sombre"] :is(.leaflet-control-attribution, .leaflet-control-scale-line) { background: rgba(18,22,26,0.8); color: var(--texte2); border-color: var(--texte2); text-shadow: none; }
+[data-theme="sombre"] .leaflet-container :is(.leaflet-control-attribution, .leaflet-control-scale-line) { background: rgba(18,22,26,0.8); color: var(--texte2); border-color: var(--texte2); text-shadow: none; }
 [data-theme="sombre"] :is(.leaflet-control-attribution a, .leaflet-popup-content a) { color: var(--bleu-texte); }
 [data-theme="sombre"] body[data-vue="signaler"] { background: #2A1513; }
 [data-theme="sombre"] :is(.etat.actif, .etat.attente, .etat.desactive, .etat.admin) { background: var(--surface2); }
@@ -1100,7 +1100,7 @@ div.al-tete { cursor: default; }
 .moi-chiffres b { font-size: 27px; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .moi-chiffres span { font-size: 14px; color: var(--texte2); }
 .moi-bloc { margin-top: 24px; }
-.moi-bloc h3 { margin: 0 0 10px 6px; font-size: 15px; font-weight: 700; color: var(--texte2); }
+.moi-bloc h2 { margin: 0 0 10px 6px; font-size: 15px; font-weight: 700; color: var(--texte2); }
 .ap-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ap-choix button { position: relative; padding: 9px 9px 12px; border: 2px solid var(--lisere); border-radius: 20px; background: var(--surface); box-shadow: var(--ombre); color: var(--texte); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: border-color 0.25s, transform 0.25s; }
 .ap-choix button:active { transform: scale(0.96); }
@@ -1445,3 +1445,15 @@ b[data-texte] i { font-style: normal; }
 .choix-icone { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--c) 13%, transparent); color: var(--c); }
 .choix-icone svg.lucide { width: 25px; height: 25px; }
 [data-theme="sombre"] .choix-icone { background: color-mix(in srgb, var(--c) 42%, transparent); color: color-mix(in srgb, var(--c) 30%, #fff); }
+
+/* Envoi impossible : reste affiché, avec le bouton d'appel. */
+.echec { margin: 0 0 18px; padding: 18px; border-radius: 16px; border: 2px solid var(--rouge-vif); background: var(--rosee); text-align: center; }
+.echec b { font-size: 17px; color: var(--rouge-texte); }
+.echec p { margin: 6px 0 14px; font-size: 15px; line-height: 1.45; }
+.echec .urgence-call { max-width: 320px; margin: 0 auto; }
+.mention { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.mention a { color: inherit; }
+/* Lu par les lecteurs d'écran, sans être affiché. */
+.pour-lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Boutons des cartes : assez grands pour le doigt. */
+@media (pointer: coarse) { body .leaflet-touch .leaflet-bar a, body .leaflet-bar.map-locate-btn { width: 42px; height: 42px; line-height: 42px; } }

@@ -1,9 +1,13 @@
-# js/firebase-config.js et js/tomtom-config.js sont commités volontairement :
-# ce sont des clés client (pas des secrets serveur), protégées par restriction
-# de domaine (Google Cloud Console / TomTom dashboard) et par les règles
-# Firestore, pas par leur confidentialité. Nécessaire pour que le déploiement
-# statique (GitHub Pages) fonctionne sans étape de build.
+# js/firebase-config.js et js/tomtom-config.js sont publiés : un site sans serveur
+# ne peut pas cacher une clé. Elles doivent être limitées au domaine du site, et
+# les données sont protégées par firestore.rules.
 
 # Artefacts locaux Firebase CLI
 firebase-debug.log
 .firebase/
+
+# Jamais en ligne : sauvegardes (noms et numéros) et clés de service
+alerte_secours_sauvegarde_*.json
+*service*.json
+*adminsdk*.json
+node_modules/

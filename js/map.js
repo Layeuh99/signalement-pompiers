@@ -176,7 +176,7 @@ function casterneIcon(approx) {
 
 function renderCasernes() {
   CASERNES.forEach((c) => {
-    const marker = L.marker([c.lat, c.lng], { icon: casterneIcon(c.approx) });
+    const marker = L.marker([c.lat, c.lng], { icon: casterneIcon(c.approx), title: nomCaserne(c) });
     marker.bindPopup(`<div class="caserne-popup"><strong><i data-lucide="siren"></i> ${nomCaserne(c)}</strong>${c.tel ? `<br><a href="tel:+221${c.tel.replace(/ /g, "")}">${c.tel}</a>` : ""}</div>`);
     casernesLayer.addLayer(marker);
   });
@@ -203,7 +203,7 @@ export function renderMarkers(map, reports, admin = false) {
   const withCoords = reports.filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
 
   withCoords.forEach((r) => {
-    const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r), zIndexOffset: estClos(r) ? 0 : (3 - rangDanger(r)) * 1000 });
+    const marker = L.marker([r.lat, r.lng], { icon: buildIcon(r), title: `${TYPES.find((t) => t.id === r.type)?.label || "Urgence"}, ${dangerDe(r).fiche}`, zIndexOffset: estClos(r) ? 0 : (3 - rangDanger(r)) * 1000 });
     marker.bindPopup(() => renderReportCard(r, { admin, bulle: true }), {
       maxWidth: 300,
       minWidth: 260,

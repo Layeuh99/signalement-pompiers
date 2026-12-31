@@ -1,8 +1,10 @@
-import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-  getAuth,
   initializeAuth,
   inMemoryPersistence,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   deleteUser,
@@ -12,10 +14,12 @@ import {
   EmailAuthProvider,
   onAuthStateChanged,
   signOut,
-} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { app } from "./firebase-config.js";
 
-export const auth = getAuth(app);
+// Même mémoire de connexion que getAuth, sans le module des fenêtres Google :
+// il est inutile ici et la protection de la page (CSP) le bloquerait.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
 auth.languageCode = "fr"; // langue des mails envoyés par Firebase
 
 export function login(email, password) {

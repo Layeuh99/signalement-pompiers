@@ -9,7 +9,7 @@ import {
   doc,
   writeBatch,
   serverTimestamp,
-} from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { db } from "./firebase-config.js";
 import { auth } from "./auth.js";
 import { STATUTS, normaliser } from "./constants.js";
@@ -46,6 +46,10 @@ export function subscribeToSuivi(id, onChange, onError) {
 // Statuts d'une alerte encore ouverte ("encours" : ancien nom de "affecte").
 const OUVERTS = ["nouveau", "affecte", "enroute", "surplace", "encours"];
 
+// Un identifiant normal ne contient que des lettres et des chiffres. Il est écrit
+// dans la page : tout autre signalement est un piège, on ne l'affiche pas.
+const identifiantSain = (d) => /^[A-Za-z0-9_-]{1,40}$/.test(d.id);
+
 // Écoute en temps réel les signalements récents et toutes les alertes encore
 // ouvertes, même anciennes, du plus récent au plus ancien.
 // jours : ancienneté maximale, 0 pour tout recevoir.
@@ -65,7 +69,7 @@ export function subscribeToReports(jours, onChange, onError) {
     onSnapshot(
       q,
       (snapshot) => {
-        recus[i] = snapshot.docs.map((d) => normaliser({ ...d.data({ serverTimestamps: "estimate" }), id: d.id }));
+        recus[i] = snapshot.docs.filter(identifiantSain).map((d) => normaliser({ ...d.data({ serverTimestamps: "estimate" }), id: d.id }));
         if (recus.includes(null)) return;
         // Une alerte récente et ouverte arrive par les deux requêtes. La première
         // liste passe en dernier : c'est elle qui l'emporte.
