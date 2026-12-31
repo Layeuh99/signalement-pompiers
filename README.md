@@ -254,7 +254,7 @@ Types d'urgence : [Font Awesome Free 7](https://fontawesome.com) (CC BY 4.0) et 
 
 ## Sécurité
 
-- **Vérification invisible** (`js/firebase-config.js`, `CLE_APP_CHECK`) : Firebase App Check avec reCAPTCHA Enterprise. Tant que la clé est vide, rien ne change. Avec une clé, regarder d'abord les mesures dans la console, puis activer le blocage sur Firestore seulement.
+- **Vérification invisible** (`js/firebase-config.js`, `CLE_APP_CHECK`) : Firebase App Check avec reCAPTCHA Enterprise. Clé créée le 31 décembre 2026 pour `layeuh99.github.io`, jeton valable un jour. Rien n'est bloqué pour l'instant : regarder d'abord les mesures dans la console, puis activer le blocage sur Firestore seulement.
 - **Identifiant des signalements** : 20 lettres et chiffres, imposés par `firestore.rules`. L'application n'affiche pas un signalement dont l'identifiant contient autre chose.
 - **Politique de sécurité (CSP)** dans `index.html` : tout nouveau service (carte, trajet) doit y être ajouté. Si le petit script du haut de page change, recalculer son empreinte sha256, affichée par la console du navigateur.
 - **Texte venu d'un formulaire** : toujours passer par `escapeHtml` avant de l'écrire dans la page.

@@ -2,7 +2,7 @@
 // même avec un réseau lent ou coupé. Une version est téléchargée en entier avant
 // de servir : deux versions ne se mélangent jamais. À changer à chaque mise en
 // ligne. Les données Firebase (alertes, comptes) ne passent pas par ce cache.
-const VERSION = 27;
+const VERSION = 28;
 const CACHE = `alerte-secours-complet-${VERSION}`;
 const OUTILS = "alerte-secours-outils"; // bibliothèque Firebase, figée par son numéro de version
 const FIREBASE = ["app", "app-check", "auth", "firestore"].map((m) => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${m}.js`);

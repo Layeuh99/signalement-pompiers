@@ -29,11 +29,18 @@ export const app = initializeApp(firebaseConfig);
 // bien ce site, sans question ni image à cocher. Cette clé est publique et ne
 // marche que sur le domaine choisi à sa création. Vide : vérification coupée.
 // Elle démarre dès l'accueil, pour être prête avant que le témoin envoie.
-export const CLE_APP_CHECK = "";
+export const CLE_APP_CHECK = "6LfhvVUuAAAAAJjr4eKaJ5paso3QSCrX832lVhkM";
+// Si Google ne répond pas, on n'attend pas plus de 4 secondes : le signalement
+// part sans preuve. Un témoin ne doit pas être retardé par cette vérification.
+class VerificationRapide extends ReCaptchaEnterpriseProvider {
+  getToken() {
+    return Promise.race([super.getToken(), new Promise((_, non) => setTimeout(() => non(new Error("Vérification trop lente")), 4000))]);
+  }
+}
 if (CLE_APP_CHECK) {
   // Sur le PC de développement, la console affiche un jeton à déclarer dans Firebase.
   if (["localhost", "127.0.0.1"].includes(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(CLE_APP_CHECK), isTokenAutoRefreshEnabled: true });
+  initializeAppCheck(app, { provider: new VerificationRapide(CLE_APP_CHECK), isTokenAutoRefreshEnabled: true });
 }
 
 // useFetchStreams: false → force Firestore à utiliser du long-polling XHR
